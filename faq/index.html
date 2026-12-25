@@ -61,23 +61,25 @@
   }
   .item:hover { border-color: rgba(255,255,255,0.1); }
   .item .q {
-    padding: 16px 18px; cursor: pointer; user-select: none;
-    display: flex; align-items: center; gap: 12px;
+    padding: 5px 10px 5px 14px; cursor: pointer; user-select: none;
+    display: flex; align-items: center; gap: 8px;
   }
-  .item .q .q-mark { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.2); flex-shrink: 0; width: 20px; }
-  .item .q .q-text { font-size: 15px; font-weight: 600; color: #f0f0f5; flex: 1; line-height: 1.5; }
-  .item .q .arrow { font-size: 13px; color: rgba(255,255,255,0.15); transition: transform 0.25s; flex-shrink: 0; }
-  .item .q .q-share { font-size: 13px; color: rgba(255,255,255,0.15); cursor: pointer; flex-shrink: 0; transition: color 0.2s; }
-  .item .q .q-share:hover { color: rgba(255,255,255,0.7); }
+  .item .q .q-mark { font-size: 12px; font-weight: 700; color: var(--quiet); flex-shrink: 0; width: 14px; }
+  .item .q .q-text { background: transparent; border: 0; text-align: left; min-height: 44px; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 600; color: #f0f0f5; flex: 1; line-height: 1.5; }
+  .item .q .q-share {
+    width: 44px; height: 44px; flex-shrink: 0; border: none;
+    background: transparent; cursor: pointer; font-size: 15px;
+  }
+  .item .q .arrow { color: #abb0bd; font-size: 18px; transition: transform 200ms ease-out; }
   .item.open .q .arrow { transform: rotate(90deg); }
-  .item .a { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
-  .item.open .a { max-height: 62vh; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.15) transparent; }
-  .item.open .a::-webkit-scrollbar { width: 6px; }
-  .item.open .a::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
-  .item.open .a::-webkit-scrollbar-track { background: transparent; }
+  .item .a { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 200ms ease-out, visibility 0s 200ms; }
+  .item.open .a { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+  .answer-content { overflow: hidden; min-height: 0; }
+  .copy-address { padding: 0 12px; min-height: 44px; color: var(--green); background: #72df9c12; border: 1px solid #72df9c40; border-radius: 10px; cursor: pointer; }
+  .item.open { border-color: #6bde993d; }
   .item .a .inner {
-    padding: 0 18px 18px 50px;
-    font-size: 13px; color: rgba(255,255,255,0.55);
+    padding: 0 17px 18px; overflow-wrap: anywhere;
+    font-size: 15px; color: #c5c7cf;
     line-height: 1.8; white-space: pre-line;
   }
   .item .a .inner strong { color: #fff; font-weight: 600; }
@@ -215,12 +217,13 @@
   }
   .toast.show { opacity: 1; }
 </style>
+<link rel="stylesheet" href="../assets/css/portal.css">
 </head>
 <body>
-<div class="header"><a class="back" href="../index.html">←</a><h1>常见问题</h1></div>
+<div class="header"><a class="back" href="../index.html" aria-label="返回首页">←</a><h1>常见问题</h1></div>
 <div class="disclaimer"><span class="icon">⚠️</span><span>以下内容仅根据个人经验回答，仅供参考。实际以学校规定和现实情况为准。</span></div>
 <div class="faq-updated" id="faqUpdated"></div>
-<div class="search"><span class="mag">🔍</span><input type="text" id="searchInput" placeholder="搜索问题关键词…"></div>
+<div class="search"><span class="mag">🔍</span><input type="text" id="searchInput" aria-label="搜索问答" placeholder="搜索问题关键词…"></div>
 <div class="tabs" id="tabs"></div>
 <div class="sort-row">
   <span class="sort-label">排序</span>
@@ -294,6 +297,7 @@ function getTags(item) {
 })();
 function render() {
   var list = document.getElementById('list');
+  var previouslyOpen = list.querySelector('.item.open')?.id;
   var filtered = allData.filter(function(item) {
     var okTag = currentTag === '全部' || getTags(item).indexOf(currentTag) > -1;
     var okSearch = !searchTerm || item.q.indexOf(searchTerm) > -1 || item.a.indexOf(searchTerm) > -1;
@@ -321,7 +325,7 @@ function render() {
     var imgs = '';
     if (item.images && item.images.length) {
       var thumbs = item.images.map(function(src, j) {
-        return '<img src="' + src + '" loading="lazy" data-idx="' + j + '">';
+        return '<img alt="问答配图" src="../assets/img/faq/' + src.split('/').pop().replace(/\.[^.]+$/, '.webp') + '" loading="lazy" data-idx="' + j + '">';
       }).join('');
       imgs = '<div class="img-list">' + thumbs + '</div>';
     }
@@ -335,11 +339,34 @@ function render() {
     }).join('') + '</div>';
     var liked = localStorage.getItem('liked_faq_' + item.id) === '1';
     var ops = '<div class="ops-row"><button class="like-btn' + (liked ? ' liked' : '') + '" data-id="' + item.id + '"><span class="like-txt">有用</span><span class="like-count">' + (likes > 0 ? likes : '') + '</span></button></div>';
-    div.innerHTML = '<div class="q" tabindex="0" role="button"><span class="q-mark">Q</span><span class="q-text">' + esc(item.q) + '</span>' + pinTag + signal + '<span class="q-share" title="复制这条的链接">🔗</span><span class="arrow">›</span></div><div class="a"><div class="inner">' + badges + '<br>' + item.a + imgs + updated + ops + '</div></div>';
+    div.innerHTML = '<div class="q"><span class="q-mark">Q</span><button type="button" class="q-text" aria-expanded="false">' + esc(item.q) + '</button>' + pinTag + signal + '<button type="button" class="q-share" aria-label="复制这条的链接">🔗</button><span class="arrow">›</span></div><div class="a"><div class="answer-content"><div class="inner">' + badges + '<br>' + item.a + imgs + updated + ops + '</div></div></div>';
+    var question = div.querySelector('.q-text');
+    if (previouslyOpen === div.id) {
+      div.classList.add('open');
+      question.setAttribute('aria-expanded', 'true');
+    }
+    if (item.id === 'q5xngod') {
+      var address = div.querySelector('.inner .c-green')?.textContent.trim();
+      if (address) {
+        var copy = document.createElement('button');
+        copy.className = 'copy-address';
+        copy.textContent = '复制快递地址';
+        copy.onclick = async function() {
+          try {
+            await navigator.clipboard.writeText(address);
+            showToast('快递地址已复制');
+          } catch {
+            window.prompt('请长按复制快递地址', address);
+          }
+        };
+        div.querySelector('.ops-row').prepend(copy);
+      }
+    }
     div.querySelector('.q-share').addEventListener('click', function(e) {
       e.stopPropagation();
       var self = this;
       var url = location.origin + location.pathname + '#faq-' + gIdx;
+      if (!navigator.clipboard) { window.prompt('复制链接', url); return; }
       navigator.clipboard.writeText(url).then(function() {
         self.textContent = '✓';
         setTimeout(function() { self.textContent = '🔗'; }, 1500);
@@ -348,17 +375,23 @@ function render() {
         showToast('复制失败，请手动复制地址栏链接');
       });
     });
-    div.querySelector('.q').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); }
-    });
     div.querySelector('.q').addEventListener('click', function() {
-      list.querySelectorAll('.item.open').forEach(function(o) {
-        if (o !== div) { o.classList.remove('open'); o.querySelector('.a').style.maxHeight = '0px'; }
-      });
+      var other = list.querySelector('.item.open');
+      var closingAbove = other && other !== div && other.offsetTop < div.offsetTop;
+      if (other && other !== div) {
+        other.classList.remove('open');
+        other.querySelector('.q-text').setAttribute('aria-expanded', 'false');
+      }
       var isOpen = div.classList.toggle('open');
-      var a = div.querySelector('.a');
-      a.style.maxHeight = isOpen ? '62vh' : '0px';
-      history.replaceState(null, '', '#faq-' + gIdx);
+      question.setAttribute('aria-expanded', String(isOpen));
+      history.replaceState(null, '', isOpen ? '#' + div.id : location.pathname + location.search);
+      if (closingAbove) {
+        setTimeout(function() {
+          if (div.isConnected && div.classList.contains('open') && div.getBoundingClientRect().top < 0) {
+            div.scrollIntoView({ block: 'start' });
+          }
+        }, 210);
+      }
     });
     // 搜索关键词高亮（问题 + 答案文本）
     if (searchTerm) {
@@ -384,14 +417,18 @@ document.getElementById('list').addEventListener('click', function(e) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ page: 'faq', item: id, delta: liked ? 1 : -1 })
   })
-    .then(function(r) { return r.json(); })
+    .then(function(r) { if (!r.ok) throw new Error(); return r.json(); })
     .then(function(d) {
       likeCounts[id] = d.count;
       var c = btn.querySelector('.like-count');
       c.textContent = d.count > 0 ? d.count : '';
       if (currentSort === 'hot') render();
     })
-    .catch(function() { btn.classList.toggle('liked'); });
+    .catch(function() {
+      btn.classList.toggle('liked', !liked);
+      localStorage.setItem('liked_faq_' + id, liked ? '0' : '1');
+      showToast('点赞失败，请重试');
+    });
 });
 
 /* ===== 排序切换 ===== */
@@ -408,7 +445,7 @@ function sendFb() {
   var name = document.getElementById('fbName').value.trim();
   if (!text) return;
   fetch('/api/comments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({page:'faq', nickname:name||'匿名', text:text}) })
-    .then(function() { alert('已收到，感谢反馈！'); closeFb(); document.getElementById('fbText').value=''; document.getElementById('fbName').value=''; })
+    .then(function(r) { if (!r.ok) throw new Error(); alert('已收到，感谢反馈！'); closeFb(); document.getElementById('fbText').value=''; document.getElementById('fbName').value=''; })
     .catch(function() { alert('提交失败'); });
 }
 document.getElementById('fbModal').onclick = function(e) { if (e.target === this) closeFb(); };
@@ -495,10 +532,11 @@ function openByHash() {
   if (!m) return;
   var target = document.getElementById('faq-' + m[1]);
   if (!target) return;
-  target.querySelector('.q').click();
-  setTimeout(function() { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
+  if (!target.classList.contains('open')) target.querySelector('.q').click();
+  requestAnimationFrame(function() { target.scrollIntoView({ block: 'start' }); });
 }
 openByHash();
+window.addEventListener('hashchange', openByHash);
 </script>
 </body>
 </html>

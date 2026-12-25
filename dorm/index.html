@@ -33,8 +33,7 @@
     display: flex; align-items: center; justify-content: center;
     overflow: hidden;
   }
-  .image-wrapper img {
-    transition: opacity 0.35s ease;
+  .image-wrapper > img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
@@ -167,7 +166,7 @@
   .image-wrapper.zooming:active { cursor: grabbing; }
   .image-wrapper.zooming img { transition: opacity 0.25s ease; }
   /* 主图可点击放大提示（缩放模式下变为拖动光标） */
-  .image-wrapper img { cursor: zoom-in; }
+  .image-wrapper > img { cursor: zoom-in; }
   .image-wrapper.zooming img { cursor: grab; }
 
   /* ========== Hotspot ========== */
@@ -230,8 +229,8 @@
     max-height: 70vh; overflow-y: auto;
     scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.15) transparent;
     box-shadow: 0 16px 48px rgba(0,0,0,0.6);
-    opacity: 0; transform: scale(0);
-    transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    opacity: 0; transform: scale(.96);
+    transition: opacity 180ms ease-out, transform 220ms var(--out);
     transform-origin: var(--bubble-x) var(--bubble-y);
   }
   .hotspot-bubble.show { opacity: 1; transform: scale(1); }
@@ -360,29 +359,6 @@
     .thumb-bar { bottom: 82px; }
   }
 
-  /* ========== Lightbox（点击主图放大） ========== */
-  .lightbox {
-    position: fixed; inset: 0; z-index: 200;
-    background: rgba(0,0,0,0.94);
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0; pointer-events: none;
-    transition: opacity 0.3s ease;
-  }
-  .lightbox.show { opacity: 1; pointer-events: auto; }
-  .lightbox img {
-    max-width: 94vw; max-height: 92vh; object-fit: contain;
-    border-radius: 4px;
-  }
-  .lightbox .lb-close {
-    position: absolute; top: 20px; right: 24px;
-    width: 40px; height: 40px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7);
-    font-size: 26px; line-height: 1; cursor: pointer;
-    transition: background 0.2s, color 0.2s;
-  }
-  .lightbox .lb-close:hover { background: rgba(255,255,255,0.2); color: #fff; }
-
   /* 热点提示条（带关闭按钮，顶部展示不与底部 toast 排队） */
   .hint-bar {
     position: fixed; top: 58px; left: 50%; transform: translateX(-50%) translateY(-8px);
@@ -437,12 +413,68 @@
     .bottom-bar { padding: 12px 14px; flex-wrap: wrap; }
     .bottom-bar .title { font-size: 12px; flex-basis: 100%; order: -1; text-align: center; }
     .top-bar { padding: 12px 14px; }
-    .image-wrapper img { padding: 8px; }
+    .image-wrapper > img { padding: 8px; }
     .toggle-annotations { padding: 3px 9px; font-size: 10px; }
     .toggle-zoom { padding: 3px 9px; font-size: 10px; }
     .btn-home { padding: 5px 12px; font-size: 11px; }
   }
+  #gallery { top: 60px; bottom: calc(124px + env(safe-area-inset-bottom)); }
+  .image-wrapper > img { touch-action: none; }
+  .image-wrapper .outgoing { position: absolute; pointer-events: none; }
+  .top-bar { padding: 8px 12px; }
+  .top-bar .counter { color: var(--secondary); }
+  .top-bar .btn-home, .cat-chip, .bottom-bar button {
+    min-height: 44px; min-width: 44px; color: #cdd0da; font-size: 13px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .cat-bar { background: #101013f5; top: 60px; }
+  .cat-bar.hidden { visibility: hidden; }
+  .cat-bar { max-height: 65dvh; overflow-y: auto; pointer-events: auto; }
+  .quick-sizes { flex-basis: 100%; display: flex; justify-content: center; gap: 5px; margin-bottom: 6px; }
+  .quick-sizes button { flex: 1; max-width: 140px; min-height: 55px; border-radius: 10px; background: #212127; font-size: 12px; }
+  .quick-sizes b { display: block; font-variant-numeric: tabular-nums; color: var(--green); margin-top: 2px; }
+  .bottom-bar { padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); }
+  .bottom-bar .title { color: #c9ccd5; }
+  .thumb-bar { bottom: calc(58px + env(safe-area-inset-bottom)); opacity: .86; }
+  .thumb-item { width: 44px; height: 44px; }
+  .thumb-item.active { border-width: 2px; }
+  .nav-btn { top: calc(50% - 32px); width: 44px; height: 44px; background: #10101385; color: #fff; }
+  .hint-bar { top: 64px; }
+  .toast { bottom: calc(132px + env(safe-area-inset-bottom)); pointer-events: none; }
+  .gallery-status {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    background: #17171cee; border-radius: 12px; font-size: 13px; white-space: nowrap;
+  }
+  #retry { min-height: 44px; color: var(--green); padding-inline: 8px; }
+  .hotspot-bubble { overscroll-behavior: contain; }
+  .hotspot-dot::after { pointer-events: none; }
+  .image-wrapper .hotspot-bubble .bubble-close { width: 44px; height: 44px; }
+  .hotspot-bubble .bubble-title { padding-right: 34px; }
+  .hint-bar:not(.show) { visibility: hidden; }
+  .hint-close { min-height: 44px; }
+  .hint-bar .hint-close { font-size: 13px; color: var(--secondary); }
+  .lightbox .lb-close, .lightbox .lb-nav { z-index: 1; }
+  @media (max-width: 640px) {
+    #gallery { bottom: calc(152px + env(safe-area-inset-bottom)); }
+    .top-bar .btn-home { font-size: 12px; padding: 0 8px; }
+    .bottom-bar { gap: 5px; padding-inline: 8px; }
+    .bottom-bar button { padding: 0 8px; font-size: 12px; gap: 4px; }
+    .thumb-bar { bottom: calc(82px + env(safe-area-inset-bottom)); }
+    .nav-btn { top: calc(50% - 46px); }
+    .cat-chip { padding-inline: 10px; }
+    .toast { bottom: calc(153px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 360px) { .bottom-bar button svg { display: none; } }
+  @media (max-height: 490px) and (orientation: landscape) {
+    #gallery { bottom: calc(58px + env(safe-area-inset-bottom)); }
+    .thumb-bar, .hint-bar { display: none; }
+    .nav-btn { top: 50%; }
+    .bottom-bar .title { flex-basis: auto; }
+    .toast { bottom: 68px; }
+  }
 </style>
+<link rel="stylesheet" href="../assets/css/portal.css">
 </head>
 <body>
 
@@ -452,6 +484,9 @@
 
     <img id="mainImage" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="宿舍尺寸示意图">
     <div id="hotspotLayer" class="hotspot-layer"></div>
+    <div class="gallery-status" id="imageStatus" role="status" hidden>
+      <span id="loadMessage"></span><button id="retry" hidden>重试</button>
+    </div>
   </div>
 </div>
 
@@ -465,7 +500,7 @@
   </div>
   <div style="display:flex;align-items:center;gap:8px;">
     <span class="counter" id="counter">1 / 16</span>
-    <button class="btn-home" id="catToggle">🏷️ 分类</button>
+    <button class="btn-home" id="catToggle">分类 · 速查</button>
     <button class="btn-home" id="shareBtn" title="复制当前图片链接">🔗</button>
   </div>
 </div>
@@ -478,6 +513,11 @@
   <button class="cat-chip" data-cat="stairs">楼梯</button>
   <button class="cat-chip" data-cat="closet">衣柜</button>
   <button class="cat-chip" data-cat="space">空间</button>
+  <div class="quick-sizes" aria-label="常用尺寸速查">
+    <button data-plate="B01">床板长宽 <b>195 × 90 cm</b></button>
+    <button data-plate="D01">书桌宽度 <b>115.5 cm</b></button>
+    <button data-plate="C02">衣柜上层宽 <b>77.3 cm</b></button>
+  </div>
 </div>
 
 <!-- Nav Buttons -->
@@ -517,13 +557,14 @@
 <!-- 热点提示条 -->
 <div class="hint-bar" id="hintBar">
   <div class="hint-text">💡 图片上的标记是作者的一些碎碎念，点开看看</div>
-  <button class="hint-close" id="hintClose">清除缓存数据之前不再显示</button>
+  <button class="hint-close" id="hintClose">知道了，不再提示</button>
 </div>
 
-<!-- Lightbox -->
-<div class="lightbox" id="lightbox" onclick="closeLb()">
-  <span class="lb-close" onclick="closeLb(event)">&times;</span>
-  <img id="lbImg" src="" alt="放大查看">
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lb-close" aria-label="关闭大图">&times;</button>
+  <button class="lb-nav lb-prev" id="lbPrev" onclick="prevLightbox(event)" aria-label="上一张">‹</button>
+  <img id="lbImage" alt="放大查看">
+  <button class="lb-nav lb-next" id="lbNext" onclick="nextLightbox(event)" aria-label="下一张">›</button>
 </div>
 
 <script src="data.js"></script>
@@ -532,17 +573,7 @@
 // ============================================================
 //  Data
 // ============================================================
-const COS_URL    = 'https://hfit-guide-1459922161.cos.ap-nanjing.myqcloud.com';
-const RAW_DIR    = COS_URL + '/img/raw';
-const ANNOT_DIR  = COS_URL + '/img/ann';
-const THUMB_DIR  = COS_URL + '/img/thumbs';
-
-// id pattern: D=书桌 B=床 S=楼梯 C=衣柜 P=空间示意
-// IMAGES 数据已抽离到 data.js
-
-// Derive file path from id
-function fileFor(id) { return id + '.jpg'; }
-
+const THUMB_DIR = '../assets/img/thumbs';
 
 // ============================================================
 //  Render hotspots
@@ -587,24 +618,16 @@ function updateHotspotLayer() {
   layer.style.height = cr.height + 'px';
 }
 
-function getSafeArea() {
-  const topBar = document.querySelector('.top-bar');
-  const bottomBar = document.querySelector('.bottom-bar');
-  return {
-    top: (topBar ? topBar.offsetHeight : 0) + 8,
-    bottom: (bottomBar ? bottomBar.offsetHeight : 0) + 12
-  };
-}
-
 function renderHotspots(imgId) {
   const layer = document.getElementById('hotspotLayer');
   layer.querySelectorAll('.hotspot-dot,.hotspot-bubble').forEach(el => el.remove());
-  if (!showHotspots || zoomEnabled) return;
+  if (!showHotspots || zoomEnabled || elImg.dataset.id !== imgId) return;
   const spots = HOTSPOTS[imgId];
   if (!spots || spots.length === 0) return;
   updateHotspotLayer();
   spots.forEach((spot, i) => {
-    const dot = document.createElement('div');
+    const dot = document.createElement('button');
+    dot.setAttribute('aria-label', spot.title);
     dot.className = 'hotspot-dot';
     dot.style.left = spot.x + '%';
     dot.style.top  = spot.y + '%';
@@ -614,6 +637,7 @@ function renderHotspots(imgId) {
 }
 
 function toggleBubble(dot, spot) {
+  hideHint();
   const existing = elWrapper.querySelector('.hotspot-bubble');
   if (existing) { existing.remove(); return; }
   const layer = document.getElementById('hotspotLayer');
@@ -621,22 +645,22 @@ function toggleBubble(dot, spot) {
   const lr = layer.getBoundingClientRect();
   const px = (lr.left - wr.left) + lr.width * spot.x / 100;
   const py = (lr.top - wr.top) + lr.height * spot.y / 100;
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const safe = getSafeArea();
+  const vw = window.innerWidth;
   const maxW = Math.min(260, vw - 28);
-  const maxH = Math.min(vh * 0.7, vh - safe.top - safe.bottom - 16);
+  const maxH = Math.max(100, wr.height - 20);
   const goLeft = px > vw * 0.55;
-  const goUp   = py > vh * 0.5;
+  const goUp = py > wr.height * .5;
   const ox = goLeft ? -(maxW + 14) : 16;
   const oy = goUp   ? -(maxH + 6) : 10;
   const bubble = document.createElement('div');
   bubble.className = 'hotspot-bubble';
   bubble.style.visibility = 'hidden';
-  let bubbleHtml = '<span class="bubble-close">&times;</span><div class="bubble-title">' + spot.title + '</div><div class="bubble-text">' + spot.text + '</div>';
+  let bubbleHtml = '<button class="bubble-close" aria-label="关闭批注">&times;</button><div class="bubble-title">' + spot.title + '</div><div class="bubble-text">' + spot.text + '</div>';
   if (spot.images && spot.images.length > 0) {
     bubbleHtml += '<div class="bubble-images">';
     spot.images.forEach((img, idx) => {
-      bubbleHtml += '<img src="' + img + '" data-idx="' + idx + '" data-total="' + spot.images.length + '" loading="lazy">';
+      const local = img.replace(/^https:\/\/hfit-guide-1459922161\.cos\.ap-nanjing\.myqcloud\.com\/img\/tips\/(.+)\.jpg$/, '../assets/img/tips/$1.webp');
+      bubbleHtml += '<img src="' + local + '" data-idx="' + idx + '" data-total="' + spot.images.length + '" loading="lazy">';
     });
     bubbleHtml += '</div>';
   }
@@ -655,7 +679,7 @@ function toggleBubble(dot, spot) {
   }
   elWrapper.appendChild(bubble);
   const leftMin = 12, leftMax = vw - maxW - 12;
-  const topMin = safe.top + 4, topMax = vh - safe.bottom - maxH - 4;
+  const topMin = 6, topMax = wr.height - maxH - 6;
   let left = Math.max(leftMin, Math.min(px + ox, leftMax));
   let top = Math.max(topMin, Math.min(py + oy, topMax));
   bubble.style.left = left + 'px';
@@ -691,21 +715,24 @@ function renderThumbs() {
   inner.className = 'thumb-inner';
   filteredIndices.forEach((realIdx, i) => {
     const meta = IMAGES[realIdx];
-    const div = document.createElement('div');
+    const div = document.createElement('button');
+    div.setAttribute('aria-label', meta.label);
     div.className = 'thumb-item' + (i === currentIndex ? ' active' : '');
-    div.innerHTML = '<img src="' + THUMB_DIR + '/' + fileFor(meta.id) + '" loading="lazy" alt="">';
+    div.innerHTML = '<img src="' + THUMB_DIR + '/' + meta.id + '.webp' + '" loading="lazy" alt="">';
     div.addEventListener('click', () => {
       currentIndex = i;
       updateImage();
     });
     // 缩略图加载失败：显示文字占位
     div.querySelector('img').onerror = function() {
-      div.innerHTML = '图';
+      div.textContent = meta.id;
       div.classList.add('img-fallback');
     };
     inner.appendChild(div);
   });
   bar.appendChild(inner);
+  const selected = inner.querySelector('.active');
+  if (selected) inner.scrollLeft = selected.offsetLeft - inner.offsetLeft - (inner.clientWidth - selected.offsetWidth) / 2;
 }
 
 // ============================================================
@@ -713,12 +740,13 @@ function renderThumbs() {
 // ============================================================
 let currentCat = 'all';
 
-function applyCat(cat) {
+function applyCat(cat, plateId) {
   currentCat = cat;
   filteredIndices = IMAGES.map((img, i) => ({ img, i }))
     .filter(({ img }) => cat === 'all' || img.cat === cat)
     .map(({ i }) => i);
-  currentIndex = 0;
+  currentIndex = plateId ? filteredIndices.findIndex(i => IMAGES[i].id === plateId) : 0;
+  if (currentIndex < 0) currentIndex = 0;
   updateImage();
   document.querySelectorAll('.cat-chip').forEach(el => {
     el.classList.toggle('active', el.dataset.cat === cat);
@@ -731,8 +759,13 @@ document.querySelectorAll('.cat-chip').forEach(el => {
   el.addEventListener('click', () => applyCat(el.dataset.cat));
 });
 
+document.querySelectorAll('[data-plate]').forEach(button => {
+  button.addEventListener('click', () => applyCat('all', button.dataset.plate));
+});
+
 // 分类栏开关：平时收起不挡图片，点「分类」展开
 document.getElementById('catToggle').addEventListener('click', function() {
+  hideHint();
   document.getElementById('catBar').classList.toggle('hidden');
 });
 
@@ -742,6 +775,7 @@ document.getElementById('shareBtn').addEventListener('click', function() {
   const meta = IMAGES[realIdx];
   if (!meta) return;
   const url = location.origin + location.pathname + '#' + meta.id;
+  if (!navigator.clipboard) { window.prompt('复制图片链接', url); return; }
   navigator.clipboard.writeText(url).then(function() {
     showToast('链接已复制 ✓');
   }).catch(function() {
@@ -750,19 +784,11 @@ document.getElementById('shareBtn').addEventListener('click', function() {
 });
 
 let loadToken    = 0;
-const cached = {};  // "idx_raw" or "idx_ann"
-
-// ============================================================
-//  DOM refs
-// ============================================================
-const elImg      = document.getElementById('mainImage');
-// 主图加载失败：替换为占位图（灰色底 + 提示文字）
-elImg.onerror = function() {
-  elImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">' +
-    '<rect width="100%" height="100%" fill="#1a1a1e"/>' +
-    '<text x="50%" y="50%" fill="#555" font-size="15" text-anchor="middle" dominant-baseline="middle">图片加载失败</text></svg>');
-};
+let elImg = document.getElementById('mainImage');
+const imageStatus = document.getElementById('imageStatus');
+const retry = document.getElementById('retry');
+const loadMessage = document.getElementById('loadMessage');
+retry.addEventListener('click', updateImage);
 const elCounter  = document.getElementById('counter');
 const elTitle    = document.getElementById('imageTitle');
 const elToggle   = document.getElementById('toggleBtn');
@@ -773,71 +799,74 @@ const elToggleLbl = document.getElementById('toggleLabel');
 // ============================================================
 function getImagePath(index) {
   const meta = IMAGES[index];
-  const fn = fileFor(meta.id);
-  if (!showAnnotations || !meta.ann) return `${RAW_DIR}/${fn}`;
-  return `${ANNOT_DIR}/${fn}`;
+  return showAnnotations && meta.ann
+    ? '../assets/img/plates/' + meta.id + '.webp'
+    : '../img/raw/' + meta.id + '.jpg';
 }
 
 function updateImage() {
   const realIdx = filteredIndices[currentIndex];
-  if (realIdx === undefined) return;
-  const token = ++loadToken;
-
-  const src = getImagePath(realIdx);
   const meta = IMAGES[realIdx];
-  const cacheKey = realIdx + (showAnnotations ? '_ann' : '_raw');
-
-  elCounter.textContent = `${currentIndex + 1} / ${filteredIndices.length}`;
-  elTitle.textContent   = `${meta.id} ${meta.label}`;
-  // 地址栏同步当前图片 id（支持分享直达链接 #D01）
+  if (!meta) return;
+  const token = ++loadToken;
+  elCounter.textContent = (currentIndex + 1) + ' / ' + filteredIndices.length;
+  elTitle.textContent = meta.id + ' ' + meta.label;
   history.replaceState(null, '', '#' + meta.id);
   renderThumbs();
   elToggle.classList.toggle('active', showAnnotations);
   elToggleLbl.textContent = showAnnotations ? '隐藏标注' : '显示标注';
-  resetZoom();
-  // 换图前先淡出，加载完成后由 load 事件淡入（避免生硬闪变）
-  elImg.style.opacity = 0;
-
-  // 缓存命中：直接换图，同时渲染热点（图片已就绪）
-  if (cached[cacheKey]) {
+  hideHint();
+  setZoomMode(false);
+  elWrapper.querySelector('.hotspot-bubble')?.remove();
+  document.getElementById('hotspotLayer').replaceChildren();
+  imageStatus.hidden = true;
+  retry.hidden = true;
+  elWrapper.setAttribute('aria-busy', 'true');
+  const waiting = setTimeout(() => {
     if (token !== loadToken) return;
-    elImg.src = src;
+    loadMessage.textContent = '正在加载 ' + meta.id;
+    imageStatus.hidden = false;
+  }, 280);
+
+  // 新图加载后再替换旧图，快速翻页时只显示最后选中的图片。
+  const next = new Image();
+  next.alt = meta.label;
+  next.dataset.id = meta.id;
+  next.onload = () => {
+    clearTimeout(waiting);
+    if (token !== loadToken) return;
+    elWrapper.setAttribute('aria-busy', 'false');
+    imageStatus.hidden = true;
+    elWrapper.querySelector('.outgoing')?.remove();
+    const previous = elImg;
+    previous.removeAttribute('id');
+    previous.className = 'outgoing';
+    previous.setAttribute('aria-hidden', 'true');
+    next.id = 'mainImage';
+    previous.before(next);
+    elImg = next;
+    if (previous.dataset.id && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+      fade.onfinish = () => previous.remove();
+    } else {
+      previous.remove();
+    }
     renderHotspots(meta.id);
-    // 缓存图 load 事件可能不触发，下一帧直接淡入兜底
-    requestAnimationFrame(() => { if (token === loadToken) elImg.style.opacity = 1; });
-    preloadNeighbors();
-    return;
-  }
-
-  // 未缓存：后台加载，加载完再换图。热点等图片 load 事件触发后再渲染
-  const preloader = new Image();
-  preloader.onload = () => {
+    for (const step of [-1, 1]) {
+      const neighbor = filteredIndices[currentIndex + step];
+      if (neighbor !== undefined) new Image().src = getImagePath(neighbor);
+    }
+  };
+  next.onerror = () => {
+    clearTimeout(waiting);
     if (token !== loadToken) return;
-    cached[cacheKey] = true;
-    elImg.src = src;
-    // elImg load 事件会调用 renderHotspots 并淡入
-    preloadNeighbors();
+    elWrapper.setAttribute('aria-busy', 'false');
+    loadMessage.textContent = meta.id + ' 加载失败';
+    imageStatus.hidden = false;
+    retry.hidden = false;
+    if (elImg.dataset.id) elTitle.textContent = '仍显示 ' + elImg.dataset.id + ' · ' + elImg.alt;
   };
-  preloader.onerror = () => {
-    // 静默失败，旧图保留
-  };
-  preloader.src = src;
-}
-
-// 预加载相邻两张图（缓存命中后切换几乎无等待）
-function preloadNeighbors() {
-  const cur = currentIndex;
-  [-1, 1].forEach((d) => {
-    const idx = cur + d;
-    if (idx < 0 || idx >= filteredIndices.length) return;
-    const realIdx = filteredIndices[idx];
-    if (realIdx === undefined) return;
-    const ck = realIdx + (showAnnotations ? '_ann' : '_raw');
-    if (cached[ck]) return;
-    const p = new Image();
-    p.onload = () => { cached[ck] = true; };
-    p.src = getImagePath(realIdx);
-  });
+  next.src = getImagePath(realIdx);
 }
 
 function navigate(delta) {
@@ -854,18 +883,7 @@ function prevImage() { navigate(-1); }
 // ============================================================
 function toggleAnnotations() {
   showAnnotations = !showAnnotations;
-  const realIdx = filteredIndices[currentIndex];
-  const cacheKey = realIdx + (showAnnotations ? '_ann' : '_raw');
-
-  elToggle.classList.toggle('active', showAnnotations);
-  elToggleLbl.textContent = showAnnotations ? '隐藏标注' : '显示标注';
-
-  if (cached[cacheKey]) {
-    resetZoom();
-    elImg.src = getImagePath(realIdx);
-  } else {
-    updateImage();
-  }
+  updateImage();
 }
 
 // ============================================================
@@ -874,7 +892,8 @@ function toggleAnnotations() {
 let zoomEnabled = false;
 let zoomScale  = 1;
 let zoomX = 0, zoomY = 0;
-let panning = false, panStartX = 0, panStartY = 0, panOrgX = 0, panOrgY = 0;
+const pointers = new Map();
+let gesture = null;
 
 const elZoom    = document.getElementById('zoomBtn');
 const elZoomLbl = document.getElementById('zoomLabel');
@@ -886,63 +905,96 @@ function toggleHotspots() {
   const lbl=document.getElementById('hotspotLabel');
   el.classList.toggle('active',showHotspots);
   lbl.textContent=showHotspots?'隐藏标记':'显示标记';
+  elWrapper.querySelector('.hotspot-bubble')?.remove();
+  renderHotspots(IMAGES[filteredIndices[currentIndex]].id);
+}
+
+function setZoomMode(enabled) {
+  if (enabled) elWrapper.querySelector('.hotspot-bubble')?.remove();
+  zoomEnabled = enabled;
+  elZoom.classList.toggle('active', enabled);
+  elZoom.setAttribute('aria-pressed', String(enabled));
+  elZoomLbl.textContent = enabled ? '还原' : '缩放';
+  elWrapper.classList.toggle('zooming', enabled);
+  if (!enabled) {
+    pointers.clear();
+    gesture = null;
+    zoomScale = 1;
+    zoomX = zoomY = 0;
+    applyZoom();
+  }
   renderHotspots(IMAGES[filteredIndices[currentIndex]].id);
 }
 
 function toggleZoom() {
-  zoomEnabled = !zoomEnabled;
-  elZoom.classList.toggle('active', zoomEnabled);
-  elZoomLbl.textContent = zoomEnabled ? '缩放' : '缩放';
-  elWrapper.classList.toggle('zooming', zoomEnabled);
-  renderHotspots(IMAGES[filteredIndices[currentIndex]].id);
-  if (!zoomEnabled) resetZoom();
-}
-
-function resetZoom() {
-  zoomScale = 1; zoomX = 0; zoomY = 0;
-  applyZoom();
+  setZoomMode(!zoomEnabled);
+  if (zoomEnabled) {
+    zoomScale = 2;
+    applyZoom();
+  }
 }
 
 function applyZoom() {
-  elImg.style.transform = `translate(${zoomX}px,${zoomY}px) scale(${zoomScale})`;
-  elImg.style.transformOrigin = '0 0';
+  const dx = Math.max(0, (elImg.offsetWidth * zoomScale - elWrapper.clientWidth) / 2);
+  const dy = Math.max(0, (elImg.offsetHeight * zoomScale - elWrapper.clientHeight) / 2);
+  zoomX = Math.max(-dx, Math.min(dx, zoomX));
+  zoomY = Math.max(-dy, Math.min(dy, zoomY));
+  elImg.style.transform = 'translate(' + zoomX + 'px,' + zoomY + 'px) scale(' + zoomScale + ')';
 }
 
-elWrapper.addEventListener('wheel', (e) => {
-  if (!zoomEnabled) return;
-  e.preventDefault();
-  const delta = e.deltaY > 0 ? 0.9 : 1.1;
-  const newScale = Math.min(5, Math.max(1, zoomScale * delta));
-  // Zoom toward cursor
-  const rect = elImg.getBoundingClientRect();
-  const cx = e.clientX - rect.left;
-  const cy = e.clientY - rect.top;
-  zoomX = zoomX - cx * (newScale - zoomScale) / zoomScale;
-  zoomY = zoomY - cy * (newScale - zoomScale) / zoomScale;
-  zoomScale = newScale;
+function moveImage(from, to, factor) {
+  const scale = Math.min(5, Math.max(1, zoomScale * factor));
+  const rect = elWrapper.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  zoomX = to.x - cx - (from.x - cx - zoomX) * scale / zoomScale;
+  zoomY = to.y - cy - (from.y - cy - zoomY) * scale / zoomScale;
+  zoomScale = scale;
   applyZoom();
+}
+
+elWrapper.addEventListener('wheel', (event) => {
+  if (!zoomEnabled) return;
+  event.preventDefault();
+  const cursor = { x: event.clientX, y: event.clientY };
+  moveImage(cursor, cursor, event.deltaY > 0 ? .9 : 1.1);
 }, { passive: false });
 
-elWrapper.addEventListener('pointerdown', (e) => {
-  if (!zoomEnabled) return;
-  panning = true;
-  panStartX = e.clientX; panStartY = e.clientY;
-  panOrgX = zoomX; panOrgY = zoomY;
-  elWrapper.setPointerCapture(e.pointerId);
-});
-elWrapper.addEventListener('pointermove', (e) => {
-  if (!panning) return;
-  zoomX = panOrgX + (e.clientX - panStartX);
-  zoomY = panOrgY + (e.clientY - panStartY);
-  applyZoom();
-});
-elWrapper.addEventListener('pointerup', () => { panning = false; });
+function pointerGeometry() {
+  const [a, b] = pointers.values();
+  if (!b) return { x: a.x, y: a.y, distance: 0 };
+  return {
+    x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+    distance: Math.hypot(b.x - a.x, b.y - a.y)
+  };
+}
 
-// Double-click to toggle 1x ↔ 2x
-elWrapper.addEventListener('dblclick', (e) => {
+elWrapper.addEventListener('pointerdown', event => {
+  if (event.target !== elImg || pointers.size >= 2 || !imageStatus.hidden || elWrapper.getAttribute('aria-busy') === 'true') return;
+  if (pointers.size === 0) suppressClickUntil = 0;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  elImg.setPointerCapture(event.pointerId);
+  gesture = pointerGeometry();
+  if (pointers.size === 2) setZoomMode(true);
+});
+elWrapper.addEventListener('pointermove', event => {
+  if (!pointers.has(event.pointerId)) return;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (!zoomEnabled) return;
-  zoomScale = zoomScale > 1.5 ? 1 : 2;
-  applyZoom();
+  const next = pointerGeometry();
+  moveImage(gesture, next, gesture.distance ? next.distance / gesture.distance : 1);
+  gesture = next;
+});
+function endPointer(event) {
+  if (!pointers.delete(event.pointerId)) return;
+  gesture = pointers.size ? pointerGeometry() : null;
+  if (!pointers.size && zoomEnabled && zoomScale <= 1) setZoomMode(false);
+}
+elWrapper.addEventListener('pointerup', endPointer);
+elWrapper.addEventListener('pointercancel', endPointer);
+elWrapper.addEventListener('lostpointercapture', endPointer);
+elWrapper.addEventListener('dblclick', event => {
+  if (zoomEnabled && event.target === elImg) setZoomMode(false);
 });
 
 // ============================================================
@@ -973,7 +1025,8 @@ function showToast(msg) {
 // ============================================================
 let hintTimer;
 function showHint() {
-  if (localStorage.getItem('dorm_hotspot_hint_off') === '1') return;
+  if (localStorage.getItem('dorm_hotspot_hint_off') === '1' || zoomEnabled ||
+      !document.querySelector('.hotspot-dot') || !document.getElementById('catBar').classList.contains('hidden')) return;
   document.getElementById('hintBar').classList.add('show');
   // 点亮当前图的全部热点标记（平滑渐入）
   document.querySelectorAll('.hotspot-dot').forEach(d => d.classList.add('hint-glow'));
@@ -994,10 +1047,7 @@ document.getElementById('hintClose').addEventListener('click', function() {
 // ============================================================
 document.addEventListener('keydown', (e) => {
   // 放大查看打开时：Escape 只关闭放大，不影响画廊
-  if (elLightbox.classList.contains('show')) {
-    if (e.key === 'Escape') closeLb();
-    return;
-  }
+  if (elLightbox.classList.contains('show')) return;
   if (e.key === 'ArrowLeft')  { e.preventDefault(); prevImage(); }
   if (e.key === 'ArrowRight') { e.preventDefault(); nextImage(); }
   if (e.key === 'a' || e.key === 'A') { toggleAnnotations(); }
@@ -1006,28 +1056,22 @@ document.addEventListener('keydown', (e) => {
 // ============================================================
 //  Touch swipe（单指滑动翻页；双指=浏览器缩放手势，不翻页）
 // ============================================================
-let touchStartX = 0;
-let multiTouch = false;
-let touchOnHotspot = false;
-document.addEventListener('touchstart', (e) => {
-  touchOnHotspot = !!e.target.closest('.hotspot-dot, .hotspot-bubble');
-  if (touchOnHotspot) { touchStartX = 0; return; }
-  // 在缩略图条上滑动 = 滚动缩略图，不是翻页
-  if (e.target.closest('.thumb-inner')) { touchStartX = 0; return; }
-  if (e.touches.length > 1) { multiTouch = true; touchStartX = 0; return; }
-  touchStartX = e.changedTouches[0].screenX;
-});
-// 滑动过程中出现第二根手指（放大手势）→ 标记，结束时忽略本次
-document.addEventListener('touchmove', (e) => {
-  if (e.touches.length > 1) multiTouch = true;
-});
-document.addEventListener('touchend', (e) => {
-  if (touchOnHotspot) { touchOnHotspot = false; return; }
-  if (multiTouch) { multiTouch = false; touchStartX = 0; return; }
-  if (touchStartX === 0) return;
-  const diff = touchStartX - e.changedTouches[0].screenX;
-  if (Math.abs(diff) > 60) {
-    diff > 0 ? nextImage() : prevImage();
+let swipeStart = null;
+let suppressClickUntil = 0;
+elWrapper.addEventListener('touchstart', event => {
+  if (event.touches.length > 1) suppressClickUntil = Date.now() + 500;
+  swipeStart = !zoomEnabled && event.touches.length === 1 &&
+    !event.target.closest('button,.hotspot-bubble') ? event.touches[0] : null;
+}, { passive: true });
+elWrapper.addEventListener('touchcancel', () => { swipeStart = null; });
+elWrapper.addEventListener('touchend', event => {
+  if (!swipeStart || zoomEnabled) return;
+  const dx = swipeStart.clientX - event.changedTouches[0].clientX;
+  const dy = swipeStart.clientY - event.changedTouches[0].clientY;
+  swipeStart = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+    suppressClickUntil = Date.now() + 400;
+    navigate(dx > 0 ? 1 : -1);
   }
 });
 
@@ -1089,6 +1133,7 @@ let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
+    applyZoom();
     const realIdx = filteredIndices[currentIndex];
     if (realIdx !== undefined) renderHotspots(IMAGES[realIdx].id);
   }, 150);
@@ -1103,30 +1148,11 @@ document.getElementById('toggleBtn').addEventListener('click', toggleAnnotations
 document.getElementById('hotspotBtn').addEventListener('click', toggleHotspots);
 document.getElementById('zoomBtn').addEventListener('click', toggleZoom);
 
-// 图片加载完成后重新定位热点
-// ============================================================
-//  Lightbox（点击主图放大查看，避免新标签打开被下载）
-// ============================================================
 const elLightbox = document.getElementById('lightbox');
-function openLb() {
-  document.getElementById('lbImg').src = elImg.src;
-  elLightbox.classList.add('show');
-}
-function closeLb(e) {
-  if (e) e.stopPropagation();
-  elLightbox.classList.remove('show');
-}
-
-// 主图点击（非缩放模式下）→ 页面内放大查看
-elImg.addEventListener('click', function() {
-  if (!zoomEnabled) openLb();
-});
-
-elImg.addEventListener('load', () => {
-  // 加载完成：淡入 + 渲染热点
-  elImg.style.opacity = 1;
-  const realIdx = filteredIndices[currentIndex];
-  if (realIdx !== undefined) renderHotspots(IMAGES[realIdx].id);
+elWrapper.addEventListener('click', event => {
+  if (event.target === elImg && elImg.dataset.id && !zoomEnabled && Date.now() >= suppressClickUntil) {
+    openLightbox(elImg.src, 1, 0);
+  }
 });
 
 console.log('🏠 宿舍尺寸指南 loaded — 共 ' + IMAGES.length + ' 张图片，' + IMAGES.filter(i => i.ann).length + ' 张已标注');
@@ -1153,13 +1179,5 @@ setTimeout(showHint, 1200);
 
 // ── script end ──
 </script>
-<!-- Lightbox -->
-<div class="lightbox" id="lightbox" onclick="closeLightbox()">
-  <span class="lb-close" onclick="closeLightbox(event)">&times;</span>
-  <span class="lb-nav lb-prev" id="lbPrev" onclick="prevLightbox(event)">&#10094;</span>
-  <img id="lbImage" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="放大查看">
-  <span class="lb-nav lb-next" id="lbNext" onclick="nextLightbox(event)">&#10095;</span>
-</div>
-
 </body>
 </html>

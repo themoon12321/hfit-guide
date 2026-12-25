@@ -22,27 +22,22 @@
   .header .back { color: rgba(255,255,255,0.3); text-decoration: none; font-size: 18px; }
   .header .back:hover { color: rgba(255,255,255,0.6); }
   .header h1 { font-size: 20px; font-weight: 600; flex: 1; }
-  .new-badge {
-    padding: 3px 10px; border-radius: 10px;
-    background: rgba(80,200,120,0.12);
-    border: 1px solid rgba(80,200,120,0.3);
-    font-size: 11px; color: #4cd964;
-  }
   .sub { font-size: 12px; color: rgba(255,255,255,0.3); padding: 0 6px; margin-bottom: 16px; line-height: 1.6; }
   .tip { font-size: 12px; color: rgba(255,255,255,0.4); padding: 0 6px; margin-bottom: 12px; line-height: 1.6; }
 
   /* 进度 + 操作 */
   .toolbar {
-    display: flex; align-items: center; gap: 10px;
-    padding: 12px 14px; border-radius: 14px;
-    background: rgba(255,255,255,0.03);
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px 12px; border-radius: 14px;
+    background: #19191e;
     border: 1px solid rgba(255,255,255,0.06);
     margin-bottom: 20px; flex-wrap: wrap;
   }
-  .progress { font-size: 13px; color: rgba(255,255,255,0.6); flex: 1; }
+  .progress { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 13px; color: rgba(255,255,255,0.6); flex: 1; }
   .progress b { color: #4cd964; font-feature-settings: "tnum"; }
   .tool-btn {
-    padding: 6px 14px; border-radius: 10px;
+    padding: 6px 9px; border-radius: 10px;
     background: rgba(255,255,255,0.06);
     border: 1px solid rgba(255,255,255,0.08);
     color: rgba(255,255,255,0.55); font-size: 12px;
@@ -91,26 +86,43 @@
   .ob-note { font-size: 11px; color: rgba(255,255,255,0.3); }
 
   /* 「我不需要」软隐藏：灰色 + 不可勾选，可点「我需要」恢复 */
-  .item.off { opacity: 0.35; background: rgba(255,255,255,0.015); border-color: rgba(255,255,255,0.03); }
+  .item.off { background: rgba(255,255,255,0.015); border-color: rgba(255,255,255,0.03); }
   .item.off .box { border-color: rgba(255,255,255,0.1); }
-  .item.off .name { color: rgba(255,255,255,0.3); }
+  .item.off .name { color: #9799a5; }
   .opt-btn {
     flex-shrink: 0; align-self: center;
     padding: 3px 10px; border-radius: 10px;
     background: rgba(255,255,255,0.05);
     border: 1px solid rgba(255,255,255,0.08);
-    color: rgba(255,255,255,0.35); font-size: 11px;
+    color: #c0c3ce; font-size: 12px;
     cursor: pointer; font-family: inherit;
     transition: background 0.2s, color 0.2s;
   }
   .opt-btn:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+  .meter { flex: 0 0 100%; height: 4px; background: #ffffff15; overflow: hidden; border-radius: 4px; }
+  #progressFill { height: 100%; background: #62db92; transform-origin: left; transition: transform 200ms ease-out; }
+  #listStatus { font-size: 14px; margin: 16px 4px; color: var(--green); }
+  .tool-btn[aria-pressed="true"] { background: #234632; color: #acf3bd; }
+  .bulk { display: flex; justify-content: center; gap: 10px; }
+  .item .body { min-width: 0; overflow-wrap: anywhere; }
+  .item .box { align-self: flex-start; }
+  .item.checked .box { animation: tick 160ms ease-out; }
+  .item.checked .name { color: #a2a6b1; }
+  .item.off .opt-btn { color: var(--green); }
+  @keyframes tick { from { transform: scale(.82); } 65% { transform: scale(1.1); } }
+  @media (max-width: 360px) {
+    .toolbar { padding-inline: 7px; gap: 4px; }
+    .tool-btn { padding-inline: 6px; }
+    .item { padding-inline: 10px; gap: 8px; }
+  }
 </style>
+<link rel="stylesheet" href="../assets/css/portal.css">
 </head>
 <body>
-<div class="header"><a class="back" href="../index.html">←</a><h1>开学清单</h1><span class="new-badge">新功能</span></div>
+<div class="header"><a class="back" href="../index.html" aria-label="返回首页">←</a><h1>开学清单</h1></div>
 <div class="sub">整理自官方《入学须知》（2026 级）与在校生经验，以学校最新通知为准。勾选状态保存在本机。</div>
 
-<div class="tip">💡 部分条目可点「我不需要」标灰隐藏（比如你没打算买的），随时可点「我需要」恢复。</div>
+<div class="tip">点「我不需要」可从总数中排除，随时可以恢复。</div>
 
 <div class="official-top">
   <a class="ob-link" href="https://mp.weixin.qq.com/s/2s50z5JjJ4S4iTJpRXVSMg" target="_blank" rel="noopener">📖 官方《入学须知》原文</a>
@@ -118,14 +130,19 @@
 </div>
 
 <div class="toolbar">
-  <span class="progress">已准备 <b id="doneCount">0</b> / <span id="totalCount">0</span></span>
-  <button class="tool-btn" id="checkAllBtn">✔ 一键勾选</button>
+  <span class="progress" role="status">已准备 <b id="doneCount">0</b> / <span id="totalCount">0</span></span>
+  <button class="tool-btn" id="missingBtn" aria-pressed="false">只看未备</button>
+  <button class="tool-btn" id="copyBtn">复制未备</button>
+  <div class="meter" aria-hidden="true"><div id="progressFill"></div></div>
+</div>
+<p id="listStatus" role="status" hidden></p>
+<div id="list"></div>
+<div class="bulk">
+  <button class="tool-btn" id="checkAllBtn">一键勾选</button>
   <button class="tool-btn" id="resetBtn">↺ 一键还原</button>
 </div>
 
-<div id="list"></div>
-
-<div class="foot">官方案件以学校最新发布为准 · 祝学弟学妹报到顺利 🌙</div>
+<div class="foot">报到要求以学校最新通知为准 · 祝学弟学妹报到顺利 🌙</div>
 
 <script src="data.js"></script>
 <script>
@@ -135,6 +152,10 @@ var hideState = JSON.parse(localStorage.getItem('checklist_hide') || '{}');
 
 // 渲染分组（不需要的条目灰色显示，可点「我需要」恢复）
 var listEl = document.getElementById('list');
+var missingOnly = false;
+var statusEl = document.getElementById('listStatus');
+var missingBtn = document.getElementById('missingBtn');
+var copyBtn = document.getElementById('copyBtn');
 DATA.forEach(function(group, gi) {
   var g = document.createElement('div');
   g.className = 'group';
@@ -142,10 +163,11 @@ DATA.forEach(function(group, gi) {
   group.items.forEach(function(item, ii) {
     var key = gi + '-' + ii;
     var off = !!hideState[key];
-    var checked = !off && !!state[key];
+    if (off) delete state[key];
+    var checked = !!state[key];
     html += '<div class="item' + (checked ? ' checked' : '') + (off ? ' off' : '') + '" data-key="' + key + '">' +
-      '<div class="box">✓</div>' +
-      '<div class="body"><div class="name">' + esc(item.name) + '</div>' +
+      '<div class="box" role="checkbox" tabindex="0" aria-labelledby="name-' + key + '">✓</div>' +
+      '<div class="body"><div class="name" id="name-' + key + '">' + esc(item.name) + '</div>' +
       (item.note ? '<div class="note">' + esc(item.note) + '</div>' : '') +
       '</div>' +
       (item.optional ? '<button class="opt-btn" data-key="' + key + '">' + (off ? '我需要' : '我不需要') + '</button>' : '') +
@@ -165,14 +187,15 @@ listEl.addEventListener('click', function(e) {
     var nowOff = !hideState[key];
     if (nowOff) {
       hideState[key] = true;
-      itemEl.classList.remove('checked'); // 取消勾选
+      delete state[key];
+      localStorage.setItem('checklist_state', JSON.stringify(state));
     } else {
       delete hideState[key];
     }
     localStorage.setItem('checklist_hide', JSON.stringify(hideState));
     itemEl.classList.toggle('off', nowOff);
     ob.textContent = nowOff ? '我需要' : '我不需要';
-    updateProgress();
+    reRender();
     return;
   }
   var itemEl = e.target.closest('.item');
@@ -180,9 +203,15 @@ listEl.addEventListener('click', function(e) {
   var key = itemEl.dataset.key;
   state[key] = !state[key];
   if (!state[key]) delete state[key];
-  itemEl.classList.toggle('checked', state[key]);
   localStorage.setItem('checklist_state', JSON.stringify(state));
-  updateProgress();
+  reRender();
+});
+
+listEl.addEventListener('keydown', function(e) {
+  if (e.target.matches('.box') && (e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    e.target.click();
+  }
 });
 
 // 一键勾选（只勾显示中的条目，不含「不需要」的灰色项）
@@ -203,19 +232,50 @@ document.getElementById('resetBtn').addEventListener('click', function() {
 });
 
 function reRender() {
-  document.querySelectorAll('.item').forEach(function(el) {
-    el.classList.toggle('checked', !!state[el.dataset.key]);
+  var total = 0;
+  var done = 0;
+  listEl.querySelectorAll('.item').forEach(function(el) {
+    var off = !!hideState[el.dataset.key];
+    var checked = !off && !!state[el.dataset.key];
+    el.classList.toggle('checked', checked);
+    el.hidden = missingOnly && (off || checked);
+    var box = el.querySelector('.box');
+    box.setAttribute('aria-checked', String(checked));
+    box.setAttribute('aria-disabled', String(off));
+    box.tabIndex = off ? -1 : 0;
+    if (!off) total++;
+    if (checked) done++;
   });
-  updateProgress();
-}
-function updateProgress() {
-  // 总数/完成数都不含「不需要」的灰色条目
-  var items = document.querySelectorAll('.item:not(.off)');
-  var done = document.querySelectorAll('.item.checked').length;
+  listEl.querySelectorAll('.group').forEach(function(group) {
+    group.hidden = !group.querySelector('.item:not([hidden])');
+  });
   document.getElementById('doneCount').textContent = done;
-  document.getElementById('totalCount').textContent = items.length;
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('progressFill').style.transform = 'scaleX(' + (total ? done / total : 0) + ')';
+  copyBtn.disabled = done === total;
+  statusEl.hidden = !missingOnly || done !== total;
+  statusEl.textContent = '都准备好了！';
 }
-(function init() { updateProgress(); })();
+missingBtn.addEventListener('click', function() {
+  missingOnly = !missingOnly;
+  missingBtn.setAttribute('aria-pressed', String(missingOnly));
+  missingBtn.textContent = missingOnly ? '查看全部' : '只看未备';
+  reRender();
+});
+copyBtn.addEventListener('click', async function() {
+  var names = Array.from(listEl.querySelectorAll('.item:not(.off):not(.checked) .name'), function(el) {
+    return el.textContent;
+  });
+  var text = names.join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    statusEl.textContent = '已复制 ' + names.length + ' 项未备物品';
+    statusEl.hidden = false;
+  } catch {
+    window.prompt('请长按复制未备清单', text);
+  }
+});
+reRender();
 
 function esc(s) { var d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
 </script>

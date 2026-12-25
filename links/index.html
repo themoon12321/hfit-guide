@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>常用导航 · 合肥理工学院指南</title>
-<meta name="description" content="新生常用网址与电脑软件导航：学校官网、四六级报名、学习资源、装机推荐。">
+<meta name="description" content="常用网址与电脑软件导航：学校官网、四六级报名、学习资源、装机推荐。">
 <meta property="og:title" content="常用导航 · 合肥理工学院指南">
-<meta property="og:description" content="新生常用网址与电脑软件导航。">
+<meta property="og:description" content="常用网址与电脑软件导航。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://hfit-guide-1459922161.cos.ap-nanjing.myqcloud.com/img/ann/D01.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -136,7 +136,7 @@
   }
   .site .arrow { color: rgba(255,255,255,0.2); font-size: 14px; flex-shrink: 0; transition: transform 0.2s, color 0.2s; }
   .site:hover .arrow { transform: translateX(3px); color: rgba(255,255,255,0.6); }
-  .site.disabled { opacity: 0.55; }
+  .site.disabled { cursor: default; }
   .site.disabled:hover { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.06); transform: none; }
 
   .foot { font-size: 11px; color: rgba(255,255,255,0.18); text-align: center; margin-top: 22px; line-height: 1.8; }
@@ -216,19 +216,52 @@
   .note-box .n-btns button:active { transform: scale(0.97); }
   .note-box .n-cancel { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); }
   .note-box .n-go { background: rgba(80,200,120,0.16); border: 1px solid rgba(80,200,120,0.35); color: #4cd964; font-weight: 600; }
+  .find-tools { display: flex; gap: 8px; margin-bottom: 10px; }
+  .find-tools input, .find-tools select {
+    min-height: 44px; min-width: 0; padding: 8px 10px; color: #eeeef5;
+    font: inherit; border-radius: 12px; background: #19191d; border: 1px solid #ffffff22;
+  }
+  .find-tools input { flex: 1; }
+  .find-tools select { max-width: 44%; font-size: 14px; }
+  #extras, #siteStatus { margin: 0 4px 12px; }
+  #siteStatus { font-size: 13px; color: var(--secondary); }
+  #extras summary { cursor: pointer; line-height: 44px; color: #b8d3ff; font-size: 14px; }
+  .site-row { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+  .site-row .site { flex: 1; margin: 0; min-width: 0; gap: 10px; padding: 12px; }
+  .save-site { background: transparent; color: #afaeba; width: 44px; height: 44px; border: none; font-size: 21px; cursor: pointer; }
+  .save-site[aria-pressed="true"] { color: #ffd776; }
+  .site-row .site .name { overflow-wrap: anywhere; }
+  .site-row .site .name .badge { font-size: 11px; white-space: nowrap; }
+  .site-row .site .name .badge.wechat { color: #83de9e; }
+  .scene-card .sc-item { font-size: 12px; min-height: 44px; }
+  .scene-card .sc-desc, .swap-cell .sw-why { font-size: 12px; }
+  @media (min-width: 720px) { .site-row { margin: 0; } }
+  @media (hover: none) { .site:hover { transform: none; } }
 </style>
+<link rel="stylesheet" href="../assets/css/portal.css">
 </head>
 <body>
-<div class="header"><a class="back" href="../index.html">←</a><h1>常用导航</h1></div>
-<div class="sub">新生常用的网站和应用，长期更新。网址有误或想补充，欢迎在主页留言。</div>
+<div class="header"><a class="back" href="../index.html" aria-label="返回首页">←</a><h1>常用导航</h1></div>
+<div class="sub">学校网站、考试报名、学习资源和常用软件。</div>
 
 <div class="disclaimer"><span class="icon">⚠️</span><span>以下内容均为站长个人使用经验整理，仅供参考。软件一律从官方渠道下载，请按需选择、自行判断——带「💡 站长使用」的条目是站长的真实使用案例，其余为通用建议。</span></div>
 
+<div class="find-tools">
+  <input type="search" id="siteSearch" placeholder="搜索网站或软件" aria-label="搜索网站或软件">
+  <select id="category" aria-label="按类别筛选">
+    <option value="all">全部分类</option>
+    <option value="saved">我的收藏</option>
+  </select>
+</div>
+<p id="siteStatus" role="status" hidden></p>
+<details id="extras">
+<summary>场景套装与替代推荐</summary>
 <div class="sec-title">🎒 场景套装</div>
 <div class="scenes" id="scenes"></div>
 
 <div class="sec-title">⚔️ 别用 ❌ → 改用 ✅</div>
 <div class="swap-list" id="swapList"></div>
+</details>
 
 <div id="list"></div>
 
@@ -267,7 +300,16 @@
 <script>
 var DATA = (typeof LINK_SITES !== 'undefined') ? LINK_SITES : [];
 var ICO_MAP = { '🏫 学校相关': '理', '📝 考试报名': '考', '📚 学习网站': '学', '🧰 效率工具': '效', '🖥️ 装机软件': '装', '🎮 游戏娱乐': '游' };
-var pendingNote = null; // 当前弹窗对应的站点
+var pendingNote = null;
+const searchBox = document.getElementById('siteSearch');
+const category = document.getElementById('category');
+const siteStatus = document.getElementById('siteStatus');
+const savedKey = 'portal_saved_sites';
+let savedSites = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(savedKey) || '[]');
+  if (Array.isArray(saved)) savedSites = new Set(saved);
+} catch { /* 私密浏览时收藏仅保存在本页 */ }
 
 // ===== 场景套装（横滑卡片，点成员名定位到条目） =====
 (function() {
@@ -277,7 +319,7 @@ var pendingNote = null; // 当前弹窗对应的站点
     var card = document.createElement('div');
     card.className = 'scene-card';
     var chips = sc.items.map(function(n) {
-      return '<span class="sc-item" data-name="' + esc(n) + '">' + esc(n) + '</span>';
+      return '<button class="sc-item" data-name="' + esc(n) + '">' + esc(n) + '</button>';
     }).join('');
     card.innerHTML = '<div class="sc-head"><span class="sc-icon">' + sc.icon + '</span><span class="sc-name">' + esc(sc.name) + '</span></div>' +
       '<div class="sc-desc">' + esc(sc.desc) + '</div>' +
@@ -291,7 +333,10 @@ var pendingNote = null; // 当前弹窗对应的站点
     var name = chip.getAttribute('data-name');
     var target = document.querySelector('.site[data-name="' + name.replace(/"/g, '\\"') + '"]');
     if (!target) return;
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    category.value = 'all';
+    searchBox.value = '';
+    filterSites();
+    target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     target.classList.remove('flash');
     void target.offsetWidth;
     target.classList.add('flash');
@@ -313,7 +358,8 @@ var pendingNote = null; // 当前弹窗对应的站点
 })();
 
 var list = document.getElementById('list');
-DATA.forEach(function(group) {
+DATA.forEach(function(group, groupIndex) {
+  category.add(new Option(group.cat.replace(/^[^ ]+ /, ''), String(groupIndex)));
   var g = document.createElement('div');
   g.className = 'group';
   var html = '<div class="group-title">' + esc(group.cat) + '</div>';
@@ -331,16 +377,58 @@ DATA.forEach(function(group) {
     else if (item.noLink) badge = '<span class="badge">自行搜索</span>';
     else if (item.confirm) badge = '<span class="badge">待确认</span>';
     var cls = 'site' + (hasUrl ? '' : ' disabled');
-    html += '<a class="' + cls + '" data-name="' + esc(item.name) + '">' +
+    var link = hasUrl ? ' href="' + esc(item.url).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener"' : '';
+    html += '<div class="site-row"><a class="' + cls + '"' + link + ' data-name="' + esc(item.name) + '">' +
       '<div class="ico">' + esc(item.icon || ICO_MAP[group.cat] || '链') + '</div>' +
       '<div class="body"><div class="name">' + esc(item.name) + badge + '</div>' +
       '<div class="desc">' + esc(item.desc) + '</div></div>' +
-      '<span class="arrow">' + (hasUrl ? '↗' : '·') + '</span></a>';
+      '<span class="arrow">' + (hasUrl ? '↗' : '·') + '</span></a>' +
+      '<button class="save-site" aria-label="收藏 ' + esc(item.name) + '"></button></div>';
   });
   html += '</div>';
   g.innerHTML = html;
   list.appendChild(g);
 });
+
+const groups = Array.from(list.querySelectorAll('.group'));
+function filterSites() {
+  const term = searchBox.value.trim().toLowerCase();
+  let count = 0;
+  groups.forEach((group, index) => {
+    const includeGroup = category.value === 'all' || category.value === 'saved' || category.value === String(index);
+    let any = false;
+    for (const row of group.querySelectorAll('.site-row')) {
+      const site = row.querySelector('.site');
+      const saved = savedSites.has(site.dataset.name);
+      row.hidden = !includeGroup || (category.value === 'saved' && !saved) ||
+        !site.textContent.toLowerCase().includes(term);
+      const star = row.querySelector('.save-site');
+      star.setAttribute('aria-pressed', String(saved));
+      star.textContent = saved ? '★' : '☆';
+      if (!row.hidden) { count++; any = true; }
+    }
+    group.hidden = !any;
+  });
+  siteStatus.hidden = count > 0;
+  siteStatus.textContent = category.value === 'saved' && !term ? '点网站旁的星标加入收藏。' : '没有匹配项，试试其他分类或关键词。';
+}
+searchBox.addEventListener('input', filterSites);
+category.addEventListener('change', filterSites);
+list.addEventListener('click', function(e) {
+  const star = e.target.closest('.save-site');
+  if (!star) return;
+  const key = star.closest('.site-row').querySelector('.site').dataset.name;
+  if (savedSites.has(key)) savedSites.delete(key);
+  else savedSites.add(key);
+  filterSites();
+  try {
+    localStorage.setItem(savedKey, JSON.stringify([...savedSites]));
+  } catch {
+    siteStatus.hidden = false;
+    siteStatus.textContent = '浏览器未能保存收藏，本次浏览仍可使用。';
+  }
+});
+filterSites();
 
 // 点击分发：有 note 弹说明；否则新窗口打开
 list.addEventListener('click', function(e) {
@@ -349,12 +437,10 @@ list.addEventListener('click', function(e) {
   var name = el.getAttribute('data-name');
   var site = findSite(name);
   if (!site) return;
-  if (site.note && site.url) {
-    var skipped = localStorage.getItem('links_note_off_' + name) === '1';
-    if (skipped) { window.open(site.url, '_blank', 'noopener'); return; }
+  if (site.note && site.url && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
+      localStorage.getItem('links_note_off_' + name) !== '1') {
+    e.preventDefault();
     showNote(site);
-  } else if (site.url && site.url.indexOf('http') === 0) {
-    window.open(site.url, '_blank', 'noopener');
   }
 });
 

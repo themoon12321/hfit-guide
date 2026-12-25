@@ -132,9 +132,10 @@
     .tl-item::before { left: -24px; }
   }
 </style>
+<link rel="stylesheet" href="../assets/css/portal.css">
 </head>
 <body>
-<div class="header"><a class="back" href="../index.html">←</a><h1>碎碎念</h1></div>
+<div class="header"><a class="back" href="../index.html" aria-label="返回首页">←</a><h1>碎碎念</h1></div>
 <div class="sub">想法 · 日常 · 经验分享</div>
 
 <div class="tabs" id="tabs"></div>
@@ -174,7 +175,9 @@ POSTS.forEach(function(p) {
 function renderTabs() {
   var el = document.getElementById('tabs');
   var html = '<button class="tab active" data-tab="all">全部</button>';
-  html += '<button class="tab" data-tab="posts">📖 长文</button>';
+  if (POSTS.some(function(p) { return p.title; })) {
+    html += '<button class="tab" data-tab="posts">📖 长文</button>';
+  }
   allTags.forEach(function(t) {
     html += '<button class="tab" data-tab="tag:' + t + '">#' + t + '</button>';
   });
@@ -204,14 +207,14 @@ function switchTab(tab) {
     showView('timeline');
     renderTimeline();
   }
-  history.replaceState(null, '', 'murmur/');
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
 /* ===== 视图切换 ===== */
 function showView(v) {
   document.getElementById('timeline').classList.toggle('hidden', v !== 'timeline');
   document.getElementById('postsView').classList.toggle('hidden', v !== 'posts');
-  document.getElementById('postView').classList.add('hidden');
+  document.getElementById('postView').classList.toggle('hidden', v !== 'post');
   document.getElementById('empty').classList.add('hidden');
   window.scrollTo(0, 0);
 }
@@ -277,7 +280,6 @@ function openPost(idx) {
   var p = POSTS[idx];
   if (!p) return;
   showView('post');
-  document.getElementById('postView').classList.remove('hidden');
   document.getElementById('pvTitle').textContent = p.title || '';
   var meta = p.date;
   if (p.mood) meta = p.mood + ' · ' + meta;
@@ -289,7 +291,7 @@ function openPost(idx) {
     : '';
   document.getElementById('pvImgs').innerHTML = imgs;
   bindLightbox();
-  history.replaceState(null, '', 'murmur/#post-' + idx);
+  history.replaceState(null, '', '#post-' + idx);
 }
 
 function bindReadMore() {
@@ -301,7 +303,7 @@ function bindReadMore() {
 document.getElementById('pvBack').addEventListener('click', function() {
   if (currentView === 'posts') { showView('posts'); renderPosts(); }
   else { showView('timeline'); renderTimeline(); }
-  history.replaceState(null, '', 'murmur/');
+  history.replaceState(null, '', location.pathname + location.search);
 });
 
 /* ===== 图片放大 ===== */

@@ -86,7 +86,7 @@ export async function onRequest(context) {
       });
       if (list.length > 100) list.length = 100;
       await env.KV.put(key, JSON.stringify(list));
-      return new Response(JSON.stringify(list), { headers });
+      return new Response(JSON.stringify({ ok: true }), { headers });
     }
   } catch (e) {
     return new Response(JSON.stringify({ error: e.message }), {

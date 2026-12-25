@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>校园地图 · 合肥理工学院</title>
-<meta name="description" content="合肥理工学院校园俯瞰图、VR 全景漫游与定位入口。">
+<meta name="description" content="合肥理工学院校园全景与校内外交通指南。">
 <meta property="og:title" content="校园地图 · 合肥理工学院">
-<meta property="og:description" content="合肥理工学院校园俯瞰图、VR 全景漫游与定位入口。">
+<meta property="og:description" content="合肥理工学院校园全景与校内外交通指南。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://hfit-guide-1459922161.cos.ap-nanjing.myqcloud.com/img/ann/D01.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -83,24 +83,39 @@
     font-size: 26px; line-height: 1; cursor: pointer;
     transition: background 0.2s, color 0.2s;
   }
+  .routes { margin-bottom: 18px; }
+  .routes a {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 58px; padding: 10px 8px;
+    border-bottom: 1px solid #ffffff15;
+    text-decoration: none; color: #f0f1f5; font-weight: 600;
+  }
+  .routes span { font-size: 13px; color: #8addaa; font-weight: 400; }
+  .routes a:active { background: #ffffff0d; }
 </style>
+<link rel="stylesheet" href="../assets/css/portal.css">
 </head>
 <body>
-<div class="header"><a class="back" href="../index.html">←</a><h1>校园地图</h1><span class="testing-badge">测试中</span></div>
-<div class="sub" id="subText">俯瞰图与信息整理自学校官网 · 标注式平面图待官方发布后更新</div>
+<div class="header"><a class="back" href="../index.html" aria-label="返回首页">←</a><h1>校园地图</h1><span class="testing-badge">测试中</span></div>
+<div class="sub" id="subText">查路线或打开全景，班次以当日通知为准。</div>
 
+<nav class="routes" aria-label="交通指南">
+  <a href="../faq/index.html#faq-1">校内交通 <span>步行与骑行 →</span></a>
+  <a href="../faq/index.html#faq-2">往返合肥市区 <span>校车与公交 →</span></a>
+  <a href="../faq/index.html#faq-3">学校周边 <span>商圈与短途出行 →</span></a>
+</nav>
 <a class="vr-card" href="https://www.720yun.com/t/93akuepmdr7" target="_blank" rel="noopener">
   <div class="vr-icon">🎥</div>
   <div>
     <div class="vr-title">VR 漫游校园</div>
-    <div class="vr-sub">720° 全景浏览 · 来源：合肥理工学院官网</div>
+    <div class="vr-sub">720 云外链，部分网络可能无法打开</div>
   </div>
   <span class="vr-arrow">→</span>
 </a>
 
 <div id="gallery"></div>
 
-<div class="note">图片来源：合肥理工学院官网 · 图片具体以现场为准</div>
+
 
 <div class="lightbox" id="lightbox" onclick="closeLb()">
   <span class="lb-close" onclick="closeLb(event)">&times;</span>
@@ -113,9 +128,6 @@ var IMGS = (typeof CAMPUS_IMAGES !== 'undefined') ? CAMPUS_IMAGES : [];
 
 // 渲染图片列表 → 点击放大
 var gallery = document.getElementById('gallery');
-if (!IMGS.length) {
-  gallery.innerHTML = '<div class="note" style="padding:40px 0;font-size:13px;color:rgba(255,255,255,0.2);">📷 校园图片整理中，敬请期待～</div>';
-}
 IMGS.forEach(function(item) {
   var div = document.createElement('div');
   div.className = 'map-item';

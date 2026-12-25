@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>合肥理工学院指南</title>
-<meta name="description" content="从宿舍到教室，从食堂到图书馆——新生想知道的一切：宿舍实测尺寸、布置参考、常见问题。">
+<meta name="description" content="在校生整理的合肥理工学院指南，提供宿舍尺寸实测、布置参考、校园交通和常用网站。">
 <meta property="og:title" content="合肥理工学院指南">
-<meta property="og:description" content="从宿舍到教室，从食堂到图书馆——新生想知道的一切：宿舍实测尺寸、布置参考、常见问题。">
+<meta property="og:description" content="在校生整理的合肥理工学院指南，提供宿舍尺寸实测、布置参考、校园交通和常用网站。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://hfit-guide-1459922161.cos.ap-nanjing.myqcloud.com/img/ann/D01.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -19,7 +19,7 @@
     color: #eaeaef;
     -webkit-font-smoothing: antialiased;
     display: flex; flex-direction: column; align-items: center;
-    padding: 60px 24px 40px;
+    padding: 24px 24px 40px;
   }
 
   /* ========== 星空背景（JS 生成，逐颗独立闪烁） ========== */
@@ -32,7 +32,7 @@
   }
   @keyframes starTwinkle {
     from { opacity: 0.12; transform: scale(0.8); }
-    to { opacity: 0.95; transform: scale(1.15); }
+    to { opacity: 0.72; transform: scale(1.1); }
   }
   /* 流星：带拖尾，从右上方随机划过 */
   .meteor {
@@ -45,9 +45,9 @@
   }
   @keyframes meteorFall {
     0%   { transform: translate(0, 0) rotate(-35deg); opacity: 0; }
-    8%   { opacity: 1; }
-    92%  { opacity: 1; }
-    100% { transform: translate(-520px, 360px) rotate(-35deg); opacity: 0; }
+    3%   { opacity: .8; }
+    14%  { opacity: .7; }
+    18%, 100% { transform: translate(-520px, 360px) rotate(-35deg); opacity: 0; }
   }
   /* 内容浮在星空之上 */
   body > * { position: relative; z-index: 1; }
@@ -56,11 +56,11 @@
   .hero {
     text-align: center;
     max-width: 640px;
-    margin-bottom: 56px;
-    animation: fadeUp 0.6s ease;
+    margin-bottom: 28px;
+    animation: fadeUp 280ms ease-out;
   }
   @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(20px); }
+    from { opacity: .3; transform: translateY(9px); }
     to   { opacity: 1; transform: translateY(0); }
   }
   .hero .disclaimer {
@@ -69,7 +69,7 @@
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.06);
     font-size: 12px; color: rgba(255,255,255,0.55);
-    line-height: 1.6; margin-bottom: 20px;
+    line-height: 1.6; margin-bottom: 16px;
     text-align: left; max-width: 100%;
   }
   .hero .disclaimer .icon { flex-shrink: 0; font-size: 13px; }
@@ -79,12 +79,12 @@
     margin-bottom: 14px;
   }
   .hero p {
-    font-size: 16px; color: rgba(255,255,255,0.45);
+    font-size: 16px; color: #b6b7c2;
     line-height: 1.7;
   }
   .hero .about-link {
     display: inline-flex; align-items: center; gap: 5px;
-    margin-top: 22px; padding: 7px 18px; border-radius: 18px;
+    margin-top: 12px; padding: 8px 18px; border-radius: 18px;
     background: rgba(255,255,255,0.05);
     color: rgba(255,255,255,0.4);
     font-size: 12px; text-decoration: none;
@@ -106,29 +106,44 @@
   /* ========== Grid ========== */
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
     max-width: 900px;
     width: 100%;
-    margin-bottom: 56px;
+    margin-bottom: 22px;
   }
   .card {
     position: relative;
-    padding: 32px 28px;
+    padding: 23px 22px;
     border-radius: 20px;
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.06);
-    transition: background 0.3s, border-color 0.3s, transform 0.25s;
+    animation: fadeUp 280ms ease-out backwards;
+    transition: background 180ms, border-color 180ms, transform 160ms ease-out;
     text-decoration: none; color: inherit;
     display: flex; flex-direction: column;
   }
   .card.ready { cursor: pointer; }
-  .card.ready:hover {
-    background: rgba(255,255,255,0.07);
-    border-color: rgba(255,255,255,0.12);
-    transform: translateY(-3px);
+  @media (hover: hover) and (pointer: fine) {
+    .card.ready:hover {
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.18);
+      transform: translateY(-3px);
+    }
+    .card.ready:hover .action { transform: translateX(3px); color: #86e6a7; }
   }
-  .card.ready:active { transform: translateY(-1px); }
+  .card.ready:active { transform: scale(.98); background: #202124; }
+  .card.checklist {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px 14px;
+    align-items: center;
+    padding-block: 16px;
+  }
+  .card.checklist .icon { grid-row: 1 / 3; margin: 0; }
+  .card.checklist .action { grid-column: 3; grid-row: 1 / 3; position: static; }
+  .card.checklist h2 { margin: 0; }
   .card .icon {
     font-size: 32px; margin-bottom: 16px;
     width: 48px; height: 48px; border-radius: 14px;
@@ -136,41 +151,21 @@
     display: flex; align-items: center; justify-content: center;
   }
   .card h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: #f0f0f5; }
-  .card p { font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.6; flex: 1; }
+  .card p { font-size: 14px; color: #b1b3bf; line-height: 1.55; flex: 1; }
   .card .action {
-    margin-top: 18px;
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 13px; font-weight: 500;
-    color: rgba(255,255,255,0.3);
-    transition: color 0.25s;
-  }
-  .card.ready .action { color: rgba(255,255,255,0.6); }
-  .card.ready:hover .action { color: rgba(255,255,255,0.9); }
-  .card .coming-tag {
-    position: absolute; top: 16px; right: 16px;
-    padding: 3px 12px; border-radius: 12px;
-    background: rgba(255,255,255,0.12);
-    border: 1px solid rgba(255,255,255,0.18);
-    font-size: 11px; color: rgba(255,255,255,0.65);
-  }
-  /* 「新」标签：绿色高亮 */
-  .card .new-tag {
-    position: absolute; top: 16px; right: 16px;
-    padding: 3px 12px; border-radius: 12px;
-    background: rgba(80,200,120,0.15);
-    border: 1px solid rgba(80,200,120,0.4);
-    font-size: 11px; color: #4cd964;
+    position: absolute;
+    top: 20px; right: 20px;
+    color: #a8abb8; font-size: 20px;
+    transition: transform 160ms ease-out, color 160ms;
   }
   /* 测试中标签：醒目黄色 */
   .card .testing-tag {
-    position: absolute; top: 16px; right: 16px;
+    position: absolute; top: 22px; right: 18px;
     padding: 3px 12px; border-radius: 12px;
     background: rgba(255,200,60,0.15);
     border: 1px solid rgba(255,200,60,0.35);
     font-size: 11px; color: #f2d45c;
   }
-  .card.disabled { opacity: 0.5; }
-  .card.disabled .coming-tag { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.2); }
 
   /* ========== Footer ========== */
   .footer {
@@ -245,32 +240,44 @@
   .reward-zoom.show { opacity: 1; pointer-events: auto; transform: translate(-50%,-50%) scale(1); }
 
   /* ========== Responsive ========== */
+  @media (min-width: 641px) and (max-width: 900px) {
+    .grid { gap: 12px; }
+    .card { padding: 17px; }
+    .card h2 { font-size: 17px; }
+    .card .icon { width: 40px; height: 40px; font-size: 25px; margin-bottom: 12px; }
+  }
   @media (max-width: 640px) {
-    body { padding: 40px 16px 32px; }
-    .hero h1 { font-size: 28px; }
-    .hero { margin-bottom: 40px; }
+    body { padding: 12px 16px 32px; }
+    .hero h1 { font-size: clamp(25px, 7.3vw, 30px); }
+    .hero { margin-bottom: 18px; }
+    .hero p { font-size: 14px; }
+    .hero .disclaimer { padding: 8px 12px; font-size: 12px; }
     /* 手机端两列紧凑卡片：一屏看更多，滑动次数减半 */
     .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
     .card { padding: 14px 12px; border-radius: 14px; }
     .card .icon { width: 34px; height: 34px; font-size: 19px; border-radius: 10px; margin-bottom: 10px; }
-    .card h2 { font-size: 14px; margin-bottom: 6px; }
-    .card p { font-size: 11px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .card .action { margin-top: 10px; font-size: 11px; }
-    .card .coming-tag, .card .testing-tag, .card .new-tag { top: 10px; right: 10px; padding: 2px 8px; font-size: 10px; }
+    .card h2 { font-size: 15px; margin-bottom: 5px; }
+    .card p { font-size: 13px; line-height: 1.5; }
+    .card .action { top: 12px; right: 13px; font-size: 17px; }
+    .card .testing-tag { top: 13px; right: 10px; padding: 2px 7px; }
+    .card.checklist { gap: 3px 10px; padding-block: 13px; }
+    .reward-box { max-height: 90dvh; overflow: auto; padding-inline: 14px; }
+    .reward-col img { width: min(32vw,130px); height: auto; }
   }
 </style>
+<link rel="stylesheet" href="assets/css/portal.css">
 </head>
 <body>
 
 <!-- 版本号徽章（随页面滚动，点击查看更新日志） -->
 <div style="width:100%;max-width:900px;display:flex;justify-content:flex-end;margin-bottom:8px;padding:0 6px;">
-  <a class="version-link" href="logs/index.html">v1.4</a>
+  <a class="version-link" href="logs/index.html">v1.5</a>
 </div>
 
 <div class="hero">
-  <div class="disclaimer"><span class="icon">⚠️</span><span>本站为个人公益项目，纯为爱发电，任何借此为资料进行收费、私自引流宣传的行为均不合理，谨防诈骗。</span></div>
+  <div class="disclaimer"><span class="icon">⚠️</span><span>个人公益项目，资料免费。请留意冒名收费和引流。</span></div>
   <h1>合肥理工学院指南</h1>
-  <p>从宿舍到教室，从食堂到图书馆——<br>你想知道的，都在这里。</p>
+  <p>从宿舍到教室，从食堂到图书馆。</p>
   <a class="about-link" href="/legacy/about.html">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     关于我
@@ -409,7 +416,7 @@
   font-family: inherit;
 }
 .fb-submit:hover { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); }
-.fb-submit:disabled { opacity: 0.3; cursor: default; }
+.fb-submit:disabled { opacity: 0.8; cursor: default; }
 
 </style>
 
@@ -420,15 +427,23 @@ const PAGE_ID = 'portal';
 async function loadLikes() {
   const r = await fetch('/api/likes?page=' + PAGE_ID);
   const d = await r.json();
-  document.getElementById('fbLikeCount').textContent = d.count;
+  document.getElementById('fbLikeCount').textContent = d.count ?? '–';
 }
 
 document.getElementById('fbLikeBtn').addEventListener('click', async function() {
   const liked = this.classList.toggle('liked');
-  localStorage.setItem('liked_portal', liked ? '1' : '0');
-  const r = await fetch('/api/likes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({page: PAGE_ID, delta: liked ? 1 : -1}) });
-  const d = await r.json();
-  document.getElementById('fbLikeCount').textContent = d.count;
+  this.disabled = true;
+  try {
+    const response = await fetch('/api/likes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({page: PAGE_ID, delta: liked ? 1 : -1}) });
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    localStorage.setItem('liked_portal', liked ? '1' : '0');
+    document.getElementById('fbLikeCount').textContent = result.count;
+  } catch {
+    this.classList.toggle('liked', !liked);
+  } finally {
+    this.disabled = false;
+  }
 });
 
 // 初始化时恢复点赞状态
@@ -453,7 +468,11 @@ document.getElementById('fbSubmit').addEventListener('click', async function() {
   if (!text) return;
   this.disabled = true; this.textContent = '发送中…';
   try {
-    await fetch('/api/comments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({page:PAGE_ID, text, nickname: name || '匿名'}) });
+    const response = await fetch('/api/comments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({page:PAGE_ID, text, nickname: name || '匿名'}) });
+    if (!response.ok) {
+      this.textContent = (await response.json()).error || '发送失败';
+      return;
+    }
     document.getElementById('fbText').value = '';
     this.textContent = '已收到 🎉';
     // 存本地
@@ -493,7 +512,7 @@ document.querySelector('.fb-label').textContent = likeLabels[Math.floor(Math.ran
 document.getElementById('fbTitle').textContent = commentTitles[Math.floor(Math.random() * commentTitles.length)];
 document.getElementById('fbText').placeholder = placeholders[Math.floor(Math.random() * placeholders.length)];
 
-loadLikes();
+loadLikes().catch(() => {});
 
 </script>
 
@@ -502,58 +521,45 @@ const MODULES = [
   {
     icon: '🏠',
     title: '宿舍尺寸指南',
-    desc: '床有多宽？书桌能放多大显示器？提前了解宿舍各处的实际尺寸，买对东西不踩坑。',
-    path: 'dorm/index.html',
-    status: 'ready',
-    tag: '16 张示意图'
+    desc: '床板、书桌与衣柜实测',
+    path: 'dorm/index.html'
   },
   {
     icon: '🛋️',
     title: '宿舍布置参考',
-    desc: '看看学长学姐们是怎么布置宿舍的——收纳、装饰、布局灵感。',
-    path: 'layouts/index.html',
-    status: 'ready',
-    tag: '布置灵感'
+    desc: '同学的桌面与床铺实拍',
+    path: 'layouts/index.html'
   },
   {
     icon: '🗺️',
     title: '校园地图',
-    desc: '校园俯瞰全景、VR 漫游、定位入口——新同学不迷路。',
+    desc: '校园全景、校内外交通',
     path: 'campus/index.html',
-    status: 'ready',
     tag: '测试中'
-  },
-  {
-    icon: '🗒️',
-    title: '开学清单',
-    desc: '证件、线上办理、宿舍用品——报到要带什么，对着勾就行。',
-    path: 'checklist/index.html',
-    status: 'ready',
-    tag: '新'
   },
   {
     icon: '💬',
     title: '个人碎碎念',
-    desc: '一些想法、日常、经验分享……',
-    path: 'murmur/index.html',
-    status: 'ready',
-    tag: '随笔'
+    desc: '日常、想法和在校经验',
+    path: 'murmur/index.html'
   },
   {
     icon: '❓',
     title: '常见问题',
-    desc: '关于宿舍、校园、选课那些事——常见问题解答。',
-    path: 'faq/index.html',
-    status: 'ready',
-    tag: 'FAQ'
+    desc: '选课、交通、快递和社团',
+    path: 'faq/index.html'
   },
   {
     icon: '🔗',
     title: '常用导航',
-    desc: '网址 + 电脑软件——新生常用的网站和装机推荐，一页搞定。',
-    path: 'links/index.html',
-    status: 'ready',
-    tag: '新'
+    desc: '官网、考试报名和软件',
+    path: 'links/index.html'
+  },
+  {
+    icon: '🗒️',
+    title: '开学清单',
+    desc: '报到材料和生活用品，逐项打勾',
+    path: 'checklist/index.html'
   }
 ];
 
@@ -582,7 +588,7 @@ const grid = document.getElementById('cardGrid');
     m.className = 'meteor';
     m.style.top = (5 + Math.random() * 30).toFixed(1) + '%';
     m.style.left = (60 + Math.random() * 35).toFixed(1) + '%';
-    m.style.animationDuration = (4 + Math.random() * 2).toFixed(2) + 's';
+    m.style.animationDuration = '22s';
     m.style.animationDelay = (0.5 + i * 7 + Math.random() * 2).toFixed(2) + 's';
     document.body.appendChild(m);
   }
@@ -590,34 +596,22 @@ const grid = document.getElementById('cardGrid');
 
 MODULES.forEach((m, i) => {
   const card = document.createElement('a');
-  card.className = 'card' + (m.status === 'ready' ? ' ready' : ' disabled');
-  // 依次入场：每张卡片延迟 80ms 淡入上浮
-  card.style.animation = 'fadeUp 0.5s ease both';
-  card.style.animationDelay = (i * 0.08) + 's';
-
-  if (m.status === 'ready') {
-    card.href = m.path;
-  } else {
-    card.href = 'javascript:void(0)';
-    card.addEventListener('click', (e) => e.preventDefault());
-  }
-
-  const tagHtml = m.status !== 'ready' ? '<span class="coming-tag">即将上线</span>' :
-    (m.tag ? '<span class="' + (m.tag === '测试中' ? 'testing-tag' : (m.tag === '新' ? 'new-tag' : 'coming-tag')) + '">' + m.tag + '</span>' : '');
-
+  card.className = 'card ready';
+  if (m.path === 'checklist/index.html') card.classList.add('checklist');
+  card.style.animationDelay = (i * 40) + 'ms';
+  card.href = m.path;
   card.innerHTML = `
-    <div class="icon">${m.icon}</div>
+    <div class="icon" aria-hidden="true">${m.icon}</div>
     <h2>${m.title}</h2>
     <p>${m.desc}</p>
-    <span class="action">${m.status === 'ready' ? '开始浏览 →' : '即将推出'}</span>
-    ${tagHtml}
+    ${m.tag ? '<span class="testing-tag">' + m.tag + '</span>' : '<span class="action" aria-hidden="true">→</span>'}
   `;
-
   grid.appendChild(card);
 });
 
 // ===== 打赏弹窗开关 =====
 document.getElementById('rewardBtn').addEventListener('click', function() {
+  rewardZoomEl.classList.remove('show');
   document.getElementById('rewardModal').classList.add('show');
 });
 document.getElementById('rewardClose').addEventListener('click', function() {
@@ -627,7 +621,9 @@ document.getElementById('rewardModal').addEventListener('click', function(e) {
   if (e.target === this) this.classList.remove('show');
 });
 document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') document.getElementById('rewardModal').classList.remove('show');
+  if (e.key !== 'Escape') return;
+  if (rewardZoomEl.classList.contains('show')) rewardZoomEl.classList.remove('show');
+  else document.getElementById('rewardModal').classList.remove('show');
 });
 
 // ===== 收款码点击放大（方便扫码） =====
