@@ -23,8 +23,6 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   font-size: 13px;
   font-weight: 600;
 }
-.hero .room-link { margin: 12px 6px 0 0; vertical-align: middle; }
-.hero .about-link { vertical-align: middle; }
 .room-link:active { background: #73de9b25; }
 @media (max-width: 410px) {
   .top-bar .room-link { padding: 0 8px; font-size: 12px; }
@@ -58,7 +56,7 @@ body .disclaimer, body .hero .disclaimer { color: #c6bd9d; }
 body .fb-like .fb-label, body .fb-c-title, body .tl-item .meta .m-date, body .tl-item .meta .tag-badge,
 body .sub, body .tip, body .group-note, body .vr-card .vr-sub,
 body .item .note, body .card .body .source, body .site .desc,
-body .footer .reward-desc, body .hero .about-link, body .fb-box .fb-sub,
+body .footer .reward-desc, body .fb-box .fb-sub,
 body .faq-updated, body .card .body .source strong,
 body .site .arrow, body .tab, body .sort-label, body .sort-btn { color: var(--secondary); }
 body .sub, body .tip, body .site .desc, body .footer .reward-desc { font-size: 13px; }

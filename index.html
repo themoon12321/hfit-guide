@@ -82,15 +82,18 @@
     font-size: 16px; color: #b6b7c2;
     line-height: 1.7;
   }
-  .hero .about-link {
-    display: inline-flex; align-items: center; gap: 5px;
-    margin-top: 12px; padding: 8px 18px; border-radius: 18px;
-    background: rgba(255,255,255,0.05);
-    color: rgba(255,255,255,0.4);
-    font-size: 12px; text-decoration: none;
-    transition: background 0.2s, color 0.2s;
+  .site-links {
+    width: 100%; max-width: 900px; display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 8px;
   }
-  .hero .about-link:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+  .site-links .about-link {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 0 6px;
+    color: #b3b5bf;
+    font-size: 12px; text-decoration: none;
+    transition: color 0.2s;
+  }
+  .site-links .about-link:hover { color: #fff; }
 
   /* 版本号徽章：主页右上角，随页面滚动（亮绿色） */
   .version-link {
@@ -125,14 +128,57 @@
   }
   .card.ready { cursor: pointer; }
   @media (hover: hover) and (pointer: fine) {
-    .card.ready:hover {
+    .card.ready:where(:not(.room-feature)):hover {
       background: rgba(255,255,255,.07);
       border-color: rgba(255,255,255,.18);
       transform: translateY(-3px);
     }
     .card.ready:hover .action { transform: translateX(3px); color: #86e6a7; }
   }
-  .card.ready:active { transform: scale(.98); background: #202124; }
+  .card.ready:active { transform: scale(.98); background-color: #202124; }
+  .room-feature {
+    grid-column: 1 / -1; overflow: hidden; isolation: isolate;
+    align-items: flex-start; justify-content: center;
+    padding: 24px 32px; min-height: 168px;
+    border-color: #446b58;
+    background: radial-gradient(ellipse 51% 150% at 73% 94%, #326553, transparent),
+      linear-gradient(110deg, #17261f, #14241f);
+  }
+  .room-feature::before {
+    content: ''; position: absolute; inset: 0; z-index: -2;
+    background: radial-gradient(#b9f8d740 .9px, transparent 1px) 0 0 / 17px 17px;
+    mask-image: linear-gradient(90deg, transparent 30%, black 70%);
+  }
+  .card.room-feature h2 { font-size: clamp(19px, 3.4vw, 25px); margin-bottom: 5px; }
+  .card.room-feature p { flex: none; color: #c2d9cc; max-width: 51%; }
+  .room-enter {
+    display: flex; align-items: center; gap: 10px; margin-top: 17px;
+    font-size: 14px; font-weight: 600; padding: 9px 16px;
+    background: #8decb6; color: #0c2c1c; border-radius: 12px;
+  }
+  .room-art {
+    position: absolute; right: 14%; top: -5px; width: 232px;
+    z-index: -1; transition: scale 320ms var(--out);
+  }
+  .room-art img { display: block; width: 100%; height: auto; }
+  .room-size {
+    position: absolute; left: 101%; top: 47%;
+    color: #bdffda; font-size: 12px; white-space: nowrap;
+  }
+  .room-size::before {
+    content: ''; position: absolute; right: calc(100% + 6px); top: 50%;
+    width: 66px; height: 32px; border-top: 1px solid; border-left: 1px solid;
+    transform: skewX(-35deg); transform-origin: top;
+  }
+  .room-size::after {
+    content: ''; position: absolute; right: calc(100% + 93px); top: calc(50% + 29px);
+    width: 7px; height: 7px; border-radius: 50%; background: #baffd5; box-shadow: 0 0 0 3px #174c3bab;
+  }
+  @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+    .card.room-feature:hover { background-color: #254536; border-color: #87dbae; }
+    .room-feature:hover .room-art { scale: 1.035; }
+  }
+  .card.room-feature:active { background-color: #254536; }
   .card.checklist {
     grid-column: 1 / -1;
     display: grid;
@@ -245,6 +291,8 @@
     .card { padding: 17px; }
     .card h2 { font-size: 17px; }
     .card .icon { width: 40px; height: 40px; font-size: 25px; margin-bottom: 12px; }
+    .room-feature { padding-inline: 24px; }
+    .room-art { right: 17%; width: 212px; }
   }
   @media (max-width: 640px) {
     body { padding: 12px 16px 32px; }
@@ -261,6 +309,11 @@
     .card .action { top: 12px; right: 13px; font-size: 17px; }
     .card .testing-tag { top: 13px; right: 10px; padding: 2px 7px; }
     .card.checklist { gap: 3px 10px; padding-block: 13px; }
+    .room-feature { min-height: 130px; padding: 16px; }
+    .card.room-feature p { font-size: 12px; }
+    .room-enter { margin-top: 13px; padding: 7px 12px; border-radius: 10px; font-size: 13px; }
+    .room-art { width: min(48%, 185px); right: 1%; top: 50%; transform: translateY(-39%); }
+    .room-size { display: none; }
     .reward-box { max-height: 90dvh; overflow: auto; padding-inline: 14px; }
     .reward-col img { width: min(32vw,130px); height: auto; }
   }
@@ -270,7 +323,11 @@
 <body>
 
 <!-- 版本号徽章（随页面滚动，点击查看更新日志） -->
-<div style="width:100%;max-width:900px;display:flex;justify-content:flex-end;margin-bottom:8px;padding:0 6px;">
+<div class="site-links">
+  <a class="about-link" href="/legacy/about.html">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    关于我
+  </a>
   <a class="version-link" href="logs/index.html">v1.5.1</a>
 </div>
 
@@ -278,14 +335,19 @@
   <div class="disclaimer"><span class="icon">⚠️</span><span>本站为个人公益项目，纯为爱发电，任何借此为资料进行收费、私自引流宣传的行为均不合理，谨防诈骗。</span></div>
   <h1>合肥理工学院指南</h1>
   <p>从宿舍到教室，从食堂到图书馆。</p>
-  <a class="room-link" href="dorm/room/">3D 寝室试摆 ↗</a>
-  <a class="about-link" href="/legacy/about.html">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    关于我
-  </a>
 </div>
 
-<div class="grid" id="cardGrid"></div>
+<div class="grid" id="cardGrid">
+  <a class="card ready room-feature" href="dorm/room/">
+    <h2>3D 寝室试摆</h2>
+    <p>实测尺寸 · 模型下载</p>
+    <span class="room-enter">进入试摆 <span aria-hidden="true">→</span></span>
+    <span class="room-art" aria-hidden="true">
+      <img src="assets/img/dorm-preview.webp" alt="" width="720" height="720">
+      <span class="room-size">桌宽 115.5 cm</span>
+    </span>
+  </a>
+</div>
 
 <div class="footer">
   <p class="reward-desc">本站完全免费，纯自费运营 🌙 内容都是熬夜肝出来的心血<br>如果你觉得有帮到你、想支持一下，可以请我喝杯咖啡——完全自愿，不喝也绝对没关系。</p>
