@@ -9,6 +9,35 @@
 [hidden] { display: none !important; }
 button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.room-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #9ceabb;
+  background: #73de9b12;
+  border: 1px solid #73de9b40;
+  border-radius: 16px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hero .room-link { margin: 12px 6px 0 0; vertical-align: middle; }
+.hero .about-link { vertical-align: middle; }
+.room-link:active { background: #73de9b25; }
+@media (max-width: 410px) {
+  .top-bar .room-link { padding: 0 8px; font-size: 12px; }
+  .top-bar .counter { font-size: 12px; }
+  .header .room-link { padding: 0 10px; font-size: 12px; }
+}
+@media (max-width: 370px) {
+  .top-bar .btn-home svg { display: none; }
+  .top-bar .btn-home { padding-inline: 5px; }
+  .top-bar .room-link { padding-inline: 6px; }
+  .header:has(.room-link) { gap: 7px; }
+  .header:has(.room-link) h1 { font-size: 17px; }
+}
 body .header .back, body .back-link {
   display: inline-flex;
   min-width: 44px;

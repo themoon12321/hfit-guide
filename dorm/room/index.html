@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d0f">
+  <meta name="robots" content="noindex">
+  <title>寝室试摆 · 合肥理工学院指南</title>
+  <link rel="icon" href="../../favicon.svg">
+  <link rel="stylesheet" href="room.css">
+  <script defer src="vendor/three-0.170.0.min.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="dimensions.js"></script>
+  <script defer src="rulers.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="identity"><a class="back" href="../../" id="back" aria-label="返回指南">‹</a><h1>寝室试摆</h1><span class="school">合肥理工学院指南</span></div>
+    <div class="head-tools">
+      <button id="guide">操作</button>
+      <button id="settings">设置</button>
+      <button id="download">下载模型</button>
+    </div>
+  </header>
+  <main>
+    <section class="viewer" aria-label="三维床位与物品">
+      <nav id="views" aria-label="观察视角">
+        <button data-view="station" aria-pressed="true">床位</button>
+        <button data-view="desk">书桌</button>
+        <button data-view="under">桌下</button>
+        <button data-view="bed">床铺</button>
+        <button data-view="closet">衣柜</button>
+        <button data-view="stairs">楼梯</button>
+        <button data-view="side">床侧</button>
+        <button data-view="room">全屋</button>
+      </nav>
+      <div id="stage">
+        <canvas id="scene" tabindex="0" aria-label="拖动空白处旋转，右键或双指平移，双击聚焦，滚轮或双指缩放"></canvas>
+        <canvas id="rulers" aria-hidden="true"></canvas>
+        <div id="focusMark" hidden aria-hidden="true"></div>
+        <div id="problem" hidden role="alert">当前浏览器无法启动 WebGL 2。可用右上角的下载模型，或在支持硬件加速的浏览器打开。</div>
+        <div class="scene-tools">
+          <button id="pan" aria-pressed="false" title="切换为平移，拖动可移动视角">平移</button>
+          <button id="focusItem" title="聚焦选中物品 (F)">聚焦</button>
+          <button id="homeView" title="复位视角" aria-label="复位视角">⟲</button>
+          <button id="zoomIn" aria-label="拉近视角">＋</button>
+          <button id="zoomOut" aria-label="拉远视角">−</button>
+        </div>
+        <div id="roomNote" hidden>
+          <button id="inside">走进过道</button>
+          <span>四人间推演 · 墙窗位置估算</span>
+        </div>
+        <div id="conflict" hidden></div>
+        <div class="view-hint" id="hint"></div>
+      </div>
+      <div class="caption">
+        <div><strong id="viewName">单人床位</strong><span id="measure"></span></div>
+        <button id="toggleRulers" aria-pressed="false">显示尺寸</button>
+        <button id="photoLink">实拍</button>
+      </div>
+    </section>
+    <aside class="inspector">
+      <section id="measurements" hidden>
+        <div class="section-head"><h2>尺寸 <span class="unit">cm</span></h2><button id="allDimensions" aria-pressed="false">全部尺寸</button><button id="toObjects">返回试摆</button></div>
+        <p class="small">点模型标注或下方尺寸聚焦，再点取消。点图号看实拍，内部细节以照片为准。</p>
+        <div id="dimensionList"></div>
+      </section>
+      <section id="objects">
+      <div class="section-head"><h2>我的物品 <span id="count"></span></h2><button id="undo" disabled>撤销</button></div>
+      <div id="items" aria-label="已放入的物品"></div>
+      <button class="primary" id="add">＋ 添加物品</button>
+      <div id="editor" hidden>
+        <div class="section-head"><h2>调整物品</h2><button class="remove" id="remove">移除</button></div>
+        <label class="row">摆放位置<select id="surface"></select></label>
+        <div class="size-heading"><span>尺寸 · cm</span><button id="rotate">水平旋转 90°</button></div>
+        <div class="dimensions" id="editSize"></div>
+        <div class="sliders">
+          <label>左右<input type="range" id="posX" step="0.1"><output for="posX"></output></label>
+          <label>前后<input type="range" id="posZ" step="0.1"><output for="posZ"></output></label>
+        </div>
+      </div>
+      <section class="verdict" aria-live="polite"><strong id="state"></strong><p id="clearance"></p></section>
+      <p class="local" id="saved">布局保存在当前浏览器</p>
+      </section>
+    </aside>
+  </main>
+  <dialog id="help">
+    <div class="section-head"><h2>怎么操作</h2><button data-close>关闭</button></div>
+    <dl class="instructions">
+      <dt>移动中心</dt><dd>电脑按住右键或 Shift 加左键拖动，手机用双指同向拖动。也可点「平移」再单指拖动。</dd>
+      <dt>聚焦细节</dt><dd>双击或双点家具，围绕落点旋转。点「聚焦」或按 F 查看选中物品。点 ⟲ 回到当前视角起点。</dd>
+      <dt>旋转与缩放</dt><dd>在空白处拖动旋转。滚轮朝指针缩放，双指开合缩放。过道视角可转头，＋ / − 沿过道移动。</dd>
+      <dt>试摆</dt><dd>直接拖动物品，或用左右、前后滑杆微调。红框提示碰撞或超出可用范围。</dd>
+      <dt>看尺寸</dt><dd>开启「显示尺寸」，标线随视角移动。可在尺寸列表点选细节、核对实拍。</dd>
+    </dl>
+  </dialog>
+  <dialog id="files">
+    <div class="section-head"><h2>下载模型</h2><button data-close>关闭</button></div>
+    <p class="small">要让 AI 帮忙布置，先把包里的尺寸 JSON 和说明交给它。支持 3D 的软件可以直接打开 GLB。</p>
+    <a class="file" href="files/hfit-dorm-kit.zip" download><strong>模型与尺寸包 · ZIP</strong><span>单床位和四人间 GLB、实测数据、使用说明</span></a>
+    <a class="file" href="files/hfit-station.glb" download><strong>单床位 · GLB</strong><span>空床架、书桌、衣柜和楼梯，单位为米</span></a>
+    <button class="file" id="exportLayout" hidden><strong>我的摆放方案 · JSON</strong><span>当前空间设置、物品位置、尺寸与冲突，单位为厘米</span></button>
+    <p class="small">模型包采用默认尺寸。四人间为示意布局，墙窗、过道和部分家具细节仍待实测。</p>
+  </dialog>
+  <dialog id="create">
+    <form id="newItem">
+      <div class="section-head"><h2>添加物品</h2><button type="button" data-close>关闭</button></div>
+      <div class="presets" id="presets"></div>
+      <label class="row">名称<input required id="newName" maxlength="22" autocomplete="off"></label>
+      <label class="row">放到<select id="newSurface"></select></label>
+      <div class="dimensions" id="newSize"></div>
+      <p class="small">预设尺寸可修改。按物品最外侧的宽、深、高估算占用空间，显示器请计入底座。</p>
+      <button class="primary" type="submit">放入场景</button>
+    </form>
+  </dialog>
+  <dialog id="space">
+    <form id="spaceForm">
+      <div class="section-head"><h2>空间设置</h2><button type="button" data-close>关闭</button></div>
+      <label class="row">床侧净宽<select id="sidePreset"><option value="57">1 / 4 号位参考 · 57 cm</option><option value="22">2 / 3 号位参考 · 22 cm</option><option value="custom">自行测量</option></select></label>
+      <label class="row">净宽 · cm<input id="sideWidth" type="number" required min="1" max="250" step="0.1"></label>
+      <label class="row">过道宽 · cm<input id="aisle" type="number" required min="40" max="500" step="0.1"></label>
+      <p class="small">床侧因床位移动而变化。全屋按两排、每排两床共用一组楼梯推演。试摆范围为示例床位和公共过道。过道默认取 160 cm，修改后会重新检查物品。</p>
+      <button class="primary" type="submit">应用尺寸</button>
+    </form>
+  </dialog>
+  <dialog id="reference">
+    <div class="section-head"><h2>实测依据</h2><button data-close>关闭</button></div>
+    <select id="photoSelect" aria-label="切换实测照片"></select>
+    <img id="photo" alt="家具标注原图">
+    <p id="photoCaption"></p>
+    <p class="small">单位为厘米。床架立柱截面、护栏分段和柜脚外形待补拍。床板标高、窗帘、墙面与其余床位的排列为推算。碰撞按直角包围盒计算，不含铰链、开门路径和安装余量。</p>
+  </dialog>
+  <noscript>请启用 JavaScript 后使用三维试摆。</noscript>
+</body>
+</html>

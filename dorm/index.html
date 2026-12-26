@@ -497,6 +497,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       指南
     </a>
+    <a class="room-link" href="./room/" id="roomLink">3D 试摆</a>
   </div>
   <div style="display:flex;align-items:center;gap:8px;">
     <span class="counter" id="counter">1 / 16</span>
@@ -811,6 +812,9 @@ function updateImage() {
   const token = ++loadToken;
   elCounter.textContent = (currentIndex + 1) + ' / ' + filteredIndices.length;
   elTitle.textContent = meta.id + ' ' + meta.label;
+  const roomViews = { desk: 'desk', bed: 'bed', stairs: 'stairs', closet: 'closet', space: 'side' };
+  const view = ['D02','D03','D07'].includes(meta.id) ? 'under' : roomViews[meta.cat];
+  document.getElementById('roomLink').href = './room/?view=' + view + '&photo=' + meta.id;
   history.replaceState(null, '', '#' + meta.id);
   renderThumbs();
   elToggle.classList.toggle('active', showAnnotations);
