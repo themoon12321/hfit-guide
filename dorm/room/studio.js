@@ -31,7 +31,10 @@
   const camera = new T.PerspectiveCamera(34, 1, 1, 5500);
   const rulers = createRulers($('rulers'), camera);
   const controls = new T.OrbitControls(camera,canvas);
-  const rotateMouse = controls.mouseButtons.LEFT;
+  const {LEFT:rotateMouse, RIGHT:panMouse} = controls.mouseButtons;
+  // 右键交还给浏览器手势。按下滚轮平移，转动滚轮仍然缩放。
+  controls.mouseButtons.RIGHT = null;
+  canvas.addEventListener('contextmenu',event=>event.stopPropagation(),true);
   const rotateTouch = controls.touches.ONE;
   controls.zoomToCursor = true;
   controls.enableDamping = false;
@@ -127,6 +130,9 @@
     $('undo').disabled = false;
   }
   const selected = () => state.items.find(item => item.id === state.selected);
+  const inCloset = item => item?.surface==='upper' || item?.surface==='lower';
+  let cabinetOpen = photo==='C02' || photo==='C03' || (!photo && inCloset(selected()));
+  let fromFoot = photo==='B01';
   const widthOf = item => item.turned ? item.d : item.w;
   const depthOf = item => item.turned ? item.w : item.d;
 
@@ -194,7 +200,7 @@
   }
 
   const furniture = model.createFurniture();
-  const neighbors = new T.Group();
+  const neighbors = model.createNeighbors(furniture);
   const room = new T.Group();
   scene.add(furniture.station, furniture.stairs, neighbors, room);
   let shell, roomShell;
@@ -216,18 +222,7 @@
     roomShell = model.roomShell(left,right,depth);
     scene.add(...Object.values(shell));
     room.add(...Object.values(roomShell));
-    neighbors.clear();
-    for (const [dx,mirrorX,mirrorZ] of [[-258,-1,1],[0,1,-1],[-258,-1,-1]]) {
-      const other = furniture.station.clone();
-      other.children.forEach(child => child.visible=true);
-      other.position.set(dx,0,mirrorZ === -1 ? depth : 0);
-      other.scale.set(mirrorX,1,mirrorZ);
-      neighbors.add(other);
-    }
-    const oppositeSteps = furniture.stairs.clone();
-    oppositeSteps.scale.z=-1;
-    oppositeSteps.position.z=depth;
-    neighbors.add(oppositeSteps);
+    for (const other of neighbors.children) if (other.scale.z<0) other.position.z=depth;
   }
 
   const views = {
@@ -256,6 +251,7 @@
       const eased = 1-Math.pow(1-Math.max(0,amount),3);
       camera.position.lerpVectors(transition.start,transition.end,eased);
       controls.target.lerpVectors(transition.from,transition.to,eased);
+      setLens(T.MathUtils.lerp(transition.startFov,transition.fov,eased));
       if (amount === 1) transition=null;
       else requestDraw();
       controls.update();
@@ -277,6 +273,7 @@
         if (allDimensions) return entry.view!=='room' || currentView==='room';
         if (currentView==='station') return entry.overview;
         if (currentView==='room') return entry.view==='room' || entry.overview;
+        if (currentView==='closet') return entry.view==='closet' && (entry.ref!=='C01')===cabinetOpen;
         return entry.view===currentView;
       });
       rulers.paint(lines,chosen,renderer.getPixelRatio());
@@ -290,12 +287,11 @@
     } else if (measuring) {
       $('hint').textContent='单位 cm · 在尺寸表中点选细节';
     } else {
-      $('hint').textContent=touchDevice.matches ? '单指旋转 · 双指平移或缩放 · 双点聚焦' : '左键旋转 · 右键平移 · 双击聚焦';
+      $('hint').textContent=touchDevice.matches ? '单指旋转 · 双指平移或缩放 · 双点聚焦' : '左键旋转 · Shift + 左键平移 · 双击聚焦';
     }
   }
   function setPan(enabled) {
     panMode=enabled;
-    controls.mouseButtons.LEFT=enabled ? controls.mouseButtons.RIGHT : rotateMouse;
     controls.touches.ONE=enabled ? 1 : rotateTouch; // THREE.TOUCH.PAN
     $('pan').setAttribute('aria-pressed',String(enabled));
     canvas.classList.toggle('panning',enabled);
@@ -310,12 +306,14 @@
     shell.floor.visible=shell.back.visible=!full;
     shell.end.visible=!full;
     furniture.platform.visible=!['desk','under','closet'].includes(currentView);
-    furniture.cabinetDoors.visible=currentView !== 'closet' &&
-      !state.items.some(item => ['upper','lower'].includes(item.surface));
+    furniture.cabinetDoors.visible=currentView==='closet' ? !cabinetOpen : !state.items.some(inCloset);
     for (const item of state.items) {
       const group = itemMeshes.get(item.id);
-      group.visible = (item.surface !== 'aisle' || full) && (item.surface !== 'bed' || furniture.platform.visible);
+      group.visible = (item.surface !== 'aisle' || full) && (item.surface !== 'bed' || furniture.platform.visible)
+        && (!inCloset(item) || !furniture.cabinetDoors.visible);
     }
+    $('detailView').hidden=currentView!=='closet' && currentView!=='bed';
+    $('detailView').textContent=currentView==='closet' ? (cabinetOpen ? '看柜门' : '看柜内') : (fromFoot ? '俯看床铺' : '从床尾看');
     $('roomNote').hidden = !full;
     $('inside').textContent = currentView === 'inside' ? '回到全屋' : '走进过道';
     $('pan').hidden=currentView==='inside';
@@ -341,14 +339,33 @@
       view.target=[(state.config.side-61)/2,142,48];
       view.span=[367+state.config.side,446];
     }
-    if (name === 'closet' && selected()?.surface === 'lower') view.ref='C03';
+    if (name==='closet' && !cabinetOpen) {
+      view.ref='C01';
+      view.note='外宽 80.3 × 高 167 cm';
+      view.target=[-57.75,89,66.9];
+      view.dir=[.04,.08,1];
+      view.span=[135,205];
+    } else if (name==='closet' && selected()?.surface==='lower') view.ref='C03';
+    if (name==='bed' && fromFoot) {
+      view.target=[-17,190,50.5];
+      view.dir=[-.81,1,0];
+      view.span=[172,204];
+      view.fov=52;
+    }
     return view;
   }
-  function moveCamera(target,end,animated=true) {
+  function setLens(fov) {
+    if (camera.fov===fov) return;
+    camera.fov=fov;
+    camera.updateProjectionMatrix();
+  }
+  function moveCamera(target,end,animated=true,fov=camera.fov) {
     if (animated && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      transition={time:performance.now(), start:camera.position.clone(),end,from:controls.target.clone(),to:target};
+      transition={time:performance.now(), start:camera.position.clone(),end,from:controls.target.clone(),to:target,
+        startFov:camera.fov,fov};
     } else {
       transition=null;
+      setLens(fov);
       camera.position.copy(end);
       controls.target.copy(target);
       controls.update();
@@ -360,6 +377,7 @@
     const inside = name === 'inside';
     currentView=name;
     if (!fromList) allDimensions=false;
+    if (name==='closet' && measurement) cabinetOpen=measurement.ref!=='C01';
     const view=viewSettings(name);
     if (inside) setPan(false);
     chosen=measurement;
@@ -367,24 +385,31 @@
     controls.enableZoom=controls.enablePan=!inside;
     controls.rotateSpeed=inside ? -.32 : 1;
     controls.maxPolarAngle=inside ? Math.PI*.9 : Math.PI*.495;
-    camera.fov=inside ? 72 : 34;
-    camera.updateProjectionMatrix();
+    const fov=inside ? 72 : view.fov || 34;
     if (inside) {
       view.target=[-212,155,101+state.config.aisle/2];
       view.dir=[-1,.16,.26];
       view.span=[0,0];
     }
     const target=new T.Vector3(...view.target);
-    const tangent=Math.tan(T.MathUtils.degToRad(camera.fov/2));
+    const tangent=Math.tan(T.MathUtils.degToRad(fov/2));
     const widthFit=view.span[0]/(2*tangent*camera.aspect);
     const heightFit=view.span[1]/(2*tangent);
     let distance=inside ? .2 : Math.max(widthFit,heightFit);
     if (measurement) {
-      target.fromArray(measurement.start).lerp(new T.Vector3(...measurement.end),.5);
+      const half=new T.Vector3(...measurement.end).sub(new T.Vector3(...measurement.start)).multiplyScalar(.5);
+      target.fromArray(measurement.start).add(half);
       const fit=(measurement.value*1.16+28)/(2*tangent*Math.min(1,camera.aspect));
       distance=Math.min(distance, Math.max(105,fit));
       if (measurement.ref==='D10' || measurement.ref==='D09') view.dir=[.08,.85,1];
       if (measurement.ref==='B02') view.dir=[.35,.2,1];
+      if (name==='closet' && half.z) view.dir=[.68,.48,1];
+      // 从床尾看，靠近相机的半段在屏幕上更长。按最近端的深度校验两端留白。
+      const back=new T.Vector3(...view.dir).normalize();
+      const right=new T.Vector3(0,1,0).cross(back).normalize();
+      const up=back.clone().cross(right);
+      const extent=Math.max(Math.abs(half.dot(right))/camera.aspect,Math.abs(half.dot(up)));
+      distance=Math.max(distance,Math.abs(half.dot(back))+extent/(tangent*.8));
     }
     const end=new T.Vector3(...view.dir).normalize().multiplyScalar(distance).add(target);
     viewRef=measurement?.ref || view.ref;
@@ -394,7 +419,7 @@
     const navView = inside ? 'room' : name;
     for (const button of $('views').children) button.setAttribute('aria-pressed',String(button.dataset.view===navView));
     syncVisibility();
-    moveCamera(target,end,animated && !inside && !wasInside);
+    moveCamera(target,end,animated && !inside && !wasInside,fov);
     if (measuring && !fromList) refreshDimensions();
   }
   controls.addEventListener('change',()=>requestDraw());
@@ -426,6 +451,11 @@
     if (e.target.dataset.view) setView(e.target.dataset.view);
   });
   $('homeView').onclick=()=>setView(currentView);
+  $('detailView').onclick=()=>{
+    if (currentView==='closet') cabinetOpen=!cabinetOpen;
+    if (currentView==='bed') fromFoot=!fromFoot;
+    setView(currentView);
+  };
   $('inside').onclick=()=>{
     if (measuring) toggleMeasurements(false);
     setView(currentView==='inside' ? 'room' : 'inside');
@@ -533,6 +563,7 @@
   }
   function selectItem(id,focus) {
     state.selected=id;
+    if (inCloset(selected())) cabinetOpen=true;
     syncEditor();
     if (focus) setView(zones[selected().surface].view);
     save();
@@ -578,6 +609,7 @@
   }
   function reposition(item) {
     initialPosition(item);
+    if (inCloset(item)) cabinetOpen=true;
     syncEditor();
     setView(zones[item.surface].view);
     save();
@@ -626,6 +658,7 @@
   $('undo').onclick=()=>{
     if (!history.length) return;
     state=JSON.parse(history.pop());
+    if (inCloset(selected())) cabinetOpen=true;
     $('undo').disabled=!history.length;
     restoreScene();
     setView(selected() ? zones[selected().surface].view : 'station');
@@ -811,9 +844,9 @@
   }
   function focusPoint(target, distance) {
     if (currentView==='inside') return;
-    const direction=camera.position.clone().sub(controls.target).normalize();
+    const direction=transition ? transition.end.clone().sub(transition.to) : camera.position.clone().sub(controls.target);
     const clamped=T.MathUtils.clamp(distance,controls.minDistance,controls.maxDistance);
-    moveCamera(target,target.clone().addScaledVector(direction,clamped));
+    moveCamera(target,target.clone().addScaledVector(direction.normalize(),clamped),true,transition?.fov ?? camera.fov);
     $('focusMark').hidden=false;
     clearTimeout(focusTimer);
     focusTimer=setTimeout(()=>{ $('focusMark').hidden=true; },750);
@@ -824,7 +857,10 @@
     if (measuring) toggleMeasurements(false);
     const b=bounds(item);
     const name=zones[item.surface].view;
-    if (name!==currentView) setView(name);
+    if (name!==currentView || (inCloset(item) && !cabinetOpen)) {
+      if (inCloset(item)) cabinetOpen=true;
+      setView(name);
+    }
     const target=new T.Vector3(b.x+b.w/2,b.y+b.h/2,b.z+b.d/2);
     const size=Math.max(b.h,Math.hypot(b.w,b.d)/Math.min(1,camera.aspect));
     focusPoint(target,Math.max(65,size*2.45));
@@ -856,7 +892,19 @@
   }
   // 让 OrbitControls 始终收到触点。第二指加入时，交还给双指平移与缩放。
   canvas.addEventListener('pointerdown',event=>{
-    if (!event.isPrimary || event.button!==0 || event.shiftKey || event.ctrlKey || event.metaKey) {
+    const modified=event.shiftKey || event.ctrlKey || event.metaKey;
+    if (event.pointerType!=='touch') {
+      if (event.button===2) {
+        tap=previousTap=null;
+        event.stopPropagation(); // 不让 OrbitControls 捕获右键指针。
+        return;
+      }
+      if (event.button===1) event.preventDefault();
+      // OrbitControls 遇到修饰键会交换旋转与平移，避免平移模式下再按 Shift 反转。
+      controls.mouseButtons.LEFT=panMode && !modified ? panMouse : rotateMouse;
+      controls.mouseButtons.MIDDLE=modified ? rotateMouse : panMouse;
+    }
+    if (!event.isPrimary || event.button!==0 || modified) {
       tap=previousTap=null;
       if (drag) endDrag(true);
       return;
@@ -919,5 +967,6 @@
   surfacePlane.visible=false;
   restoreScene();
   resize();
+  model.ready.then(()=>requestDraw());
   new ResizeObserver(resize).observe(canvas);
 })();

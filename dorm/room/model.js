@@ -3,16 +3,16 @@ const DormModel = (() => {
   const T = THREE;
   const refs = {
     D01: ['书桌与层架', '桌面宽 115.5、深 53.4，层架下方主开口宽 72.1、高 54.2。'],
-    D02: ['桌下柜体', '桌面离地 76，右侧柜门宽 40、高 59.8。'],
+    D02: ['桌下柜体', '桌面离地 76，右侧柜门宽 40、高 59.8。竖向嵌入式拉手下方是锁芯。'],
     D03: ['桌下空间', '桌下净宽 73，前挡板下沿高 65.4，桌面下沿高 73.5。后方方管截面为 4 × 2，其上缘距桌面下沿约 7.7。'],
     D04: ['桌后支撑原片', '从桌下看向背墙。后方横梁、侧板和穿线孔可见，连接件与柜脚轮廓暂按照片估算。'],
     D06: ['开放式书架原片', '最上层敞开，隔板前端有圆角。上面看得到床板和支撑方管。'],
     D07: ['桌下小柜', '上层入口高 24.4，内部高 32.5。柜内深 47.8。'],
     D09: ['桌后挡板', '后挡板距墙约 8.5，随摆位变化。'],
     D10: ['穿线孔', '开孔直径约 5.2，孔位按照片估算。'],
-    B01: ['床板和挡板', '床板长 195、宽 90。窗侧床头板高 36.7，靠墙短板约 60 × 30，过道侧护栏高约 35。楼梯端留空。'],
+    B01: ['床板和挡板', '床面长 195、宽 90，九条纵向木板的单板宽度和板缝按照片估算。窗侧床头板高 36.7，靠墙短板约 60 × 30，过道侧护栏高约 35。楼梯端留空。'],
     B02: ['床上空间', '床面至顶约 194。四根伸缩立杆独立，伸出高度参考照片中的约 104。'],
-    C01: ['衣柜外观', '衣柜外宽 80.3、高 167。照片中衣柜在书桌左侧。'],
+    C01: ['衣柜外观', '衣柜外宽 80.3、高 167。四扇门采用白色包边，中缝处的折角拉手按照片估算。'],
     C02: ['衣柜上层', '内部宽 77.3、深 55.8、高 48.3。'],
     C03: ['衣柜下层', '内部宽 77.3、深 55.8、高 113。挂杆直径约 2。'],
     C04: ['衣柜顶部', '柜顶上方有横梁，梁下空间按照片推算。'],
@@ -50,51 +50,76 @@ const DormModel = (() => {
     ['衣柜挂杆', -96.4, 111.5, 36.2, 77.3, 2, 2]
   ];
 
-  function grain() {
+  // 预先按照片中每一块板的透视烘焙。贴图加载时使用相近的底色，慢网下也能先试摆。
+  const pending=[];
+  function grain(name, fallback) {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#dfc6aa';
-    ctx.fillRect(0, 0, 512, 512);
-    let seed = 79;
-    function random() {
-      seed = (1664525 * seed + 1013904223) >>> 0;
-      return seed / 4294967296;
-    }
-    for (let i = 0; i < 1300; i++) {
-      const y = random() * 512;
-      const drift = Math.sin(y * .056) * 3 + random() * 1.5;
-      ctx.strokeStyle = random() < .5 ? 'rgba(107,69,31,.048)' : 'rgba(255,255,251,.108)';
-      ctx.lineWidth = .35 + random() * 1.25;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.bezierCurveTo(150, y + drift, 380, y - drift, 512, y);
-      ctx.stroke();
-    }
+    ctx.fillStyle = fallback;
+    ctx.fillRect(0,0,1,1);
     const texture = new T.CanvasTexture(canvas);
+    texture.name = name;
     texture.colorSpace = T.SRGBColorSpace;
-    texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.anisotropy = 4;
+    texture.userData.mimeType='image/jpeg';
+    const image=new Image();
+    image.crossOrigin='anonymous';
+    image.src='materials/'+name+'.webp';
+    pending.push(image.decode().then(()=>{
+      texture.dispose();
+      texture.image=image;
+      texture.needsUpdate=true;
+    }));
     return texture;
   }
 
   function material(color, roughness = .74, metalness = 0) {
     return new T.MeshStandardMaterial({ color, roughness, metalness });
   }
-  const wood = grain();
+  const wood = grain('veneer','#d8c6b2');
+  const planks = grain('bed','#c28c6d');
   const materials = {
     oak: new T.MeshStandardMaterial({ map: wood, roughness: .69 }),
-    pale: new T.MeshStandardMaterial({ map: wood, color: 0xfff1e1, roughness: .72 }),
+    pale: new T.MeshStandardMaterial({ map: wood, color: 0xfffaf6, roughness: .72 }),
+    plank: new T.MeshStandardMaterial({ map: planks, roughness:.85 }),
     floor: material(0xe2ded2), seam: material(0xbab7ad),
     paint: material(0xe9e7de), trim: material(0xeeede5, .45, .15),
-    frame: material(0xe8e6d9, .45, .2), sage: material(0x829693, .56),
+    frame: material(0xeeeae0, .45, .13), sage: material(0x818b84, .56),
+    shell: material(0xfbf6ed, .42), recess: material(0xd8cfc0, .6),
+    chrome: material(0xe0e5eb, .22, .64), grip: material(0xe9edf0, .36, .1),
+    socket: material(0x8d999f, .48, .18),
     inset: material(0x56666a), stripe: material(0x525b60),
     metal: material(0xb1b9b8, .36, .48), dark: material(0x303c3d),
     curtain: material(0x3d6378, .91), light: material(0xeef1ea),
     glass: material(0xc3dce1), felt: material(0x344a4e)
   };
+  const ready=Promise.allSettled(pending);
   materials.glass.emissive.setHex(0x657e84);
+  // 银色拉手在柜下也会接到窗户的反光。只给五金使用小尺寸环境贴图。
+  function windowLight() {
+    const env=document.createElement('canvas');
+    env.width=256;
+    env.height=128;
+    const ctx=env.getContext('2d');
+    const light=ctx.createLinearGradient(0,0,0,128);
+    for (const [stop,color] of [[0,'#b0bcd0'],[.46,'#596876'],[.52,'#232b32'],[1,'#b8a894']]) {
+      light.addColorStop(stop,color);
+    }
+    ctx.fillStyle=light;
+    ctx.fillRect(0,0,256,128);
+    ctx.fillStyle='#fff';
+    for (const x of [32,50,145,162,184,201]) ctx.fillRect(x,29,14,40);
+    const reflection=new T.CanvasTexture(env);
+    reflection.mapping=303; // Three.js r170 EquirectangularReflectionMapping
+    reflection.colorSpace=T.SRGBColorSpace;
+    return reflection;
+  }
+  const reflection=windowLight();
+  for (const mat of [materials.chrome,materials.grip,materials.metal]) {
+    mat.envMap=reflection;
+    mat.envMapIntensity=mat===materials.grip ? 1 : 1.36;
+  }
   const unit = new T.BoxGeometry(1, 1, 1);
   const plain = new T.MeshBasicMaterial({ color: 0x233830, transparent: true, opacity: .11, depthWrite: false });
   function mesh(group, geometry, mat, x, y, z) {
@@ -105,7 +130,7 @@ const DormModel = (() => {
     return object;
   }
   function box(group, mat, x, y, z, w, h, d, radius = 0) {
-    const geo = radius ? new T.RoundedBoxGeometry(w,h,d,2,radius) : unit;
+    const geo = radius ? new T.RoundedBoxGeometry(w,h,d,radius<.25 ? 1 : 2,radius) : unit;
     const object = mesh(group, geo, mat, x+w/2, y+h/2, z+d/2);
     if (!radius) object.scale.set(w,h,d);
     return object;
@@ -121,6 +146,31 @@ const DormModel = (() => {
     const part = new T.Group();
     parent.add(part);
     return part;
+  }
+
+  // UV 随板件走。柜门、床头和九条床板使用各自的实拍区域，其他小板按厘米裁取不同位置。
+  function mapBoard(child,geometry) {
+    geometry.computeBoundingBox();
+    const min=geometry.boundingBox.min;
+    const size=geometry.boundingBox.getSize(new T.Vector3());
+    const order=['x','y','z'].sort((a,b)=>size[b]-size[a]);
+    const [along,across]=child.userData.axes || order;
+    const slat=child.material===materials.plank;
+    let tile=child.userData.tile;
+    if (!tile) {
+      const u=Math.min(1536,Math.round(size[along]*12)+16);
+      const v=Math.min(896,Math.round(size[across]*12)+16);
+      const phase=min.x*.137+min.y*.279+min.z*.367;
+      tile=[(1536-u)*Math.abs(Math.sin(phase)),896+(896-v)*Math.abs(Math.cos(phase)),u,v];
+    }
+    const [x,y,w,h]=tile;
+    const {position,uv}=geometry.attributes;
+    const p=new T.Vector3();
+    for (let i=0;i<position.count;i++) {
+      p.fromBufferAttribute(position,i).sub(min).divide(size);
+      const u=p[along],v=across==='y' ? 1-p[across] : p[across];
+      uv.setXY(i,(x+9+(w-18)*u)/(slat ? 2048 : 1536),1-(y+9+(h-18)*v)/(slat ? 1152 : 1792));
+    }
   }
 
   // D02、D03 只给出了支脚高度。收边、脚宽、前后退距暂由实拍估计。
@@ -153,8 +203,6 @@ const DormModel = (() => {
     profile.closePath();
     const panel = new T.ExtrudeGeometry(profile, {depth: w, bevelEnabled: false});
     panel.rotateY(Math.PI / 2);
-    const uv = panel.getAttribute('uv');
-    for (let i=0; i<uv.count; i++) uv.setXY(i, uv.getY(i)/110, uv.getX(i)/85);
     mesh(parent, panel, materials.oak, x, y, z+d);
   }
 
@@ -170,13 +218,149 @@ const DormModel = (() => {
     hole.absarc(-7, -17, 2.6, 0, Math.PI*2, true);
     shape.holes.push(hole);
     const board = new T.ExtrudeGeometry(shape, {depth: 2.5, bevelEnabled: false, curveSegments: 24});
-    const uv = board.getAttribute('uv');
-    for (let i=0; i<uv.count; i++) uv.setXY(i,uv.getX(i)/110,uv.getY(i)/85);
     board.rotateX(-Math.PI/2);
     mesh(parent, board, materials.oak, 0, 73.5, 0);
     const rim = new T.RingGeometry(2.6,3.15,48);
     rim.rotateX(-Math.PI/2);
     mesh(parent,rim,materials.metal,-7,76.04,17);
+  }
+
+  function outline(points) {
+    const shape=new T.Shape();
+    shape.moveTo(...points[0]);
+    for (const p of points.slice(1)) shape.lineTo(...p);
+    shape.closePath();
+    return shape;
+  }
+  function relief(parent,mat,shape,z,depth,bevel=0) {
+    const geometry=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:!!bevel,bevelSegments:1,
+      bevelSize:bevel,bevelThickness:bevel,curveSegments:4});
+    return mesh(parent,geometry,mat,0,0,z);
+  }
+
+  // C01：从十字门缝向外画四扇门。面板切角嵌入白框，拉手沿中缝折回，与门框连成一体。
+  function closetFronts(doors) {
+    const m=materials, w=40;
+    box(doors,m.dark,-57.99,5.4,65.34,.48,166.6,.2);
+    box(doors,m.dark,-97.75,120.78,65.36,80,.44,.2);
+    for (const upper of [false,true]) for (const right of [false,true]) {
+      const x=right ? -57.6 : -57.9;
+      const y=upper ? 121.7 : 120.3;
+      const h=upper ? 50.5 : 115.1;
+      const shape=points=>outline(points.map(([u,v])=>[x+(right ? u : -u),y+(upper ? v : -v)]));
+      box(doors,m.shell,right ? x : x-w,upper ? y-.54 : y-h,65.3,w,h+.54,1.46,.26);
+      const panel=shape([[3.38,.15],[w-1.45,.15],[w-.48,1.12],[w-.48,h-1.42],
+        [w-1.42,h-.48],[1.42,h-.48],[.48,h-1.42],[.48,20.42],[2.42,18.48],[2.42,1.11]]);
+      const inlay=relief(doors,right ? m.oak : m.sage,panel,66.76,.11,.03);
+      if (right) {
+        inlay.userData.axes='yx';
+        inlay.userData.tile=upper ? [0,448,640,448] : [0,0,1536,448];
+      }
+      // 浅槽、靠门缝的底板和向前突起的斜切握边。四段把手在横缝处各自断开。
+      relief(doors,m.recess,shape([[.09,-.35],[2.1,-.35],[2.1,18.12],[.09,20.13]]),66.77,.04);
+      relief(doors,m.shell,shape([[1.95,-.38],[2.39,-.38],[2.39,18.39],[.1,20.68],
+        [.1,20],[1.95,18.15]]),66.8,1.86,.05);
+      relief(doors,m.shell,shape([[1.53,-.36],[2.39,-.36],[2.39,18.39],[.1,20.68],
+        [.1,19.47],[1.53,18.04]]),68.67,.23,.06);
+    }
+  }
+
+  // D02、S01：在门/屉面开槽，同一组嵌入式银色拉手分别竖装、横装。
+  function recessedFront(parent,mat,x,y,z,w,h,cx,cy,vertical=false) {
+    const m=materials;
+    const face=outline([[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
+    const width=vertical ? 4.3 : 10.6, height=vertical ? 11 : 4;
+    const l=cx-width/2,r=cx+width/2,b=cy-height/2,t=cy+height/2;
+    face.holes.push(outline([[l,b],[l,t],[r,t],[r,b]]));
+    const thickness=vertical ? 1.6 : 1.1;
+    relief(parent,mat,face,z-thickness,thickness-.06,.06);
+    box(parent,m.inset,l,b,z-thickness+.04,width,height,.12);
+    const grip=group(parent);
+    grip.position.set(cx,cy,z);
+    if (vertical) grip.rotation.z=Math.PI/2;
+    const length=vertical ? height : width, half=(vertical ? width : height)/2;
+    box(grip,m.metal,-length/2,-half+.12,-thickness+.2,length,2*half-.24,.16);
+    for (const side of [-1,1]) {
+      box(grip,m.chrome,side*length/2-.35,-half-.12,-thickness+.14,.7,2*half+.24,thickness+.34,.31);
+      box(grip,m.chrome,-length/2,side*half-.12,-thickness+.22,length,.24,thickness,.1);
+    }
+    box(grip,m.grip,-length/2+.3,half-1.54,-.18,length-.6,1.54,.58,.26);
+    box(grip,m.inset,-length/2+.35,half-1.66,-thickness+.38,length-.7,.62,.1);
+  }
+
+  function bedDeck(bed) {
+    const m=materials;
+    // D05、D06、C04 能看到床底方管、挂片和木横档。数量和间距按可见部分推算。
+    for (const z of [2.5,95.5]) box(bed,m.frame,-98,175.5,z,196,8.5,3,.32);
+    for (let i=0;i<7;i++) {
+      const x=-96.65+i*31.8;
+      box(bed,m.frame,x,179.5,5.5,2.5,2.5,90,.18);
+      for (const z of [5.45,94.35]) {
+        box(bed,m.trim,x-.53,178.95,z,3.56,3.06,1.2,.1);
+        rod(bed,m.metal,[x+1.25,178.81,z+.6],[x+1.25,178.95,z+.6],.28);
+      }
+    }
+    for (const x of [-85,8,85]) box(bed,m.plank,x,179.6,5.8,3,2.4,89.4,.09).userData.tile=[230,272,960,65];
+
+    // B01：床面 195 × 90。板缝中心和缝宽取自照片比例，不把它们当作独立实测值。
+    const seams=[0,10.15,18.95,29.6,40.2,50.9,61.35,71.75,80.55,90];
+    const gaps=[0,.24,.32,.59,.74,.56,.43,.23,.18,0];
+    for (let i=0;i<9;i++) {
+      const back=5.5+seams[i]+gaps[i]/2;
+      const front=5.5+seams[i+1]-gaps[i+1]/2;
+      // 楼梯侧、靠墙那块板有切角。实缝可以透视到下面的方管。
+      const corner=i===0 ? [[-97.43,-back-2.15],[-95.35,-back-.07]] : [[-97.43,-back-.07]];
+      const section=outline([...corner,[97.43,-back-.07],
+        [97.43,-front+.07],[-97.43,-front+.07]]);
+      const board=new T.ExtrudeGeometry(section,{depth:1.86,bevelSize:.07,bevelThickness:.07,bevelSegments:1});
+      board.rotateX(-Math.PI/2);
+      const piece=mesh(bed,board,m.plank,0,182.07,0);
+      piece.userData.tile=[0,i*128,2048,128];
+    }
+  }
+
+  function bedSurround(bed) {
+    const m=materials;
+    // 窗边床头：横向木纹嵌在浅色边框内。靠墙的短板止于床头附近。
+    const head=box(bed,m.oak,97.6,184.45,5.5,1.5,34.05,90,.14);
+    head.userData.tile=[640,448,896,448];
+    box(bed,m.frame,97.5,218.5,4.5,2.35,2.2,92,.22);
+    box(bed,m.frame,97.5,183.5,4.5,2.35,1,92,.12);
+    box(bed,m.oak,37.5,184,3.9,60,30,1.6,.2);
+
+    // 过道侧两块木质下挡板，上半部留空。中间为带圆形压纹和透孔的连接板。
+    const face=96.8;
+    box(bed,m.frame,-98,216.95,face-1,196,2.05,2,.33);
+    box(bed,m.frame,-98,201.3,face-1,196,1.9,2,.2);
+    for (const x of [-56,56]) box(bed,m.frame,x-1,203.2,face-.98,2,13.75,1.96,.18);
+    for (const x of [-97.5,12]) {
+      box(bed,m.oak,x,184,face-.61,85.5,17.3,1.22,.14);
+      for (const dx of [7,78.5]) for (const y of [184,199.55]) {
+        box(bed,m.trim,x+dx-.82,y,face-.85,1.64,1.75,.29,.1);
+        rod(bed,m.metal,[x+dx,y+.82,face-.97],[x+dx,y+.82,face-.84],.32);
+      }
+    }
+    const center=outline([[-12,184],[12,184],[12,217],[-12,217]]);
+    for (const x of [-3.3,3.3]) center.holes.push(outline([[x-.4,188],[x-.4,192],[x+.4,192],[x+.4,188]]));
+    relief(bed,m.frame,center,face-.93,1.86,.09);
+    for (const dz of [-1.01,1.01]) mesh(bed,new T.TorusGeometry(6.6,.24,8,48),m.frame,0,207.3,face+dz);
+
+    // 楼梯端不设挡板。B01 近景仅在靠过道的角落有一道弯折扶手。
+    box(bed,m.frame,-100.7,177,5,3.2,7,91,.3);
+    const rail=new T.Shape();
+    rail.moveTo(0,184);
+    rail.lineTo(0,211);
+    rail.quadraticCurveTo(0,219,8,219);
+    rail.lineTo(30,219);
+    rail.lineTo(30,217);
+    rail.lineTo(8,217);
+    rail.quadraticCurveTo(2,217,2,211);
+    rail.lineTo(2,184);
+    rail.closePath();
+    const bend=new T.ExtrudeGeometry(rail,{depth:1.8,bevelSize:.07,bevelThickness:.07,bevelSegments:1});
+    bend.rotateY(-Math.PI/2);
+    mesh(bed,bend,m.frame,-98.1,0,67);
+    box(bed,m.frame,-99.9,184,83,1.8,33,1.8,.22);
   }
 
   function loftFrame(base, bed) {
@@ -187,33 +371,15 @@ const DormModel = (() => {
         box(base,m.frame,x-1.6,0,z-2.1,3.2,180,4.2,.8);
         box(base,m.inset,x-1.75,0,z-2.25,3.5,1.1,4.5,.35);
         box(bed,m.frame,x-1.6,180,z-2.1,3.2,41,4.2,.8);
-        box(bed,m.metal,x-1.8,220,z-2.3,3.6,2.4,4.6,.45);
-        rod(bed,m.frame,[x,222,z],[x,325,z],.8);
+        box(bed,m.socket,x-1.89,220,z-2.39,3.78,2.45,4.78,.56);
+        rod(bed,m.socket,[x,222.4,z],[x,223.36,z],1.64);
+        rod(bed,m.socket,[x,223.35,z],[x,226.6,z],1.22);
+        rod(bed,m.frame,[x,226.6,z],[x,325,z],.8);
         rod(bed,m.trim,[x,325,z],[x,325.6,z],.95);
       }
     }
-    // 承托床板的方管及挂接片在床面以下。四根伸缩杆顶部各自独立。
-    for (const z of [2,95.5]) box(bed,m.frame,-98,175.5,z,196,7,3,.45);
-    for (let i=0;i<7;i++) {
-      const x = -97+i*31.8;
-      box(bed,m.frame,x,179.5,5.5,2.5,2.5,90,.18);
-      for (const z of [5,94.5]) box(bed,m.trim,x-.6,178.5,z,3.7,3.5,1,.12);
-    }
-    for (let i=0;i<9;i++) box(bed,m.pale,-97.5,182,5.5+i*10,195,2,9.72,.18);
-    // B01：右侧靠窗，左侧通楼梯。左端的床沿止于床面。
-    box(bed,m.frame,-100.7,177,5,3.2,7,91,.3);
-    box(bed,m.oak,97.5,184,5.5,1.6,36.7,90,.35);
-    box(bed,m.oak,37.5,184,3.9,60,30,1.6,.25);
-    // 过道侧为木质下挡板和开窗金属框，分段宽度按 B01、B02 估计。
-    const face = 96.8;
-    box(bed,m.frame,-45,217,face-1,143,2,2,.45);
-    box(bed,m.frame,-45,182,face-1,143,2,2,.25);
-    box(bed,m.frame,-45,201.5,face-1,143,1.8,2,.25);
-    for (const x of [-45,-15,30,72]) box(bed,m.frame,x,183,face-1,2,35,2,.35);
-    for (const [start,end] of [[-43,8],[30,97.5]]) {
-      box(bed,m.oak,start,184,face-.65,end-start,17.5,1.3,.15);
-    }
-    box(bed,m.trim,8,183,face-1.1,22,35,2.2,.5);
+    bedDeck(bed);
+    bedSurround(bed);
   }
 
   function makeStation() {
@@ -224,32 +390,27 @@ const DormModel = (() => {
     // 左侧衣柜。让门板和柜内搁板分别遵循 C01、C02、C03 的量值。
     const cabinet = group(base);
     for (const x of [-97.9,-19.1]) box(cabinet,m.oak,x,5.2,8,1.5,165.8,57.3);
-    box(cabinet,m.pale,-96.4,5.2,8,77.3,165.8,1.5);
+    box(cabinet,m.pale,-96.4,5.2,8,77.3,165.8,1.5).userData.axes='xy';
     for (const y of [5.2,119.7,169.5]) box(cabinet,m.oak,-96.4,y,9.5,77.3,1.5,55.8);
     cabinetFeet(cabinet,-92,-23.5,10,55);
-    for (const [y,h] of [[5.2,115.1],[121.7,50.5]]) {
-      box(doors,m.sage,-97.8,y,65.3,39.9,h,1.6,.6);
-      box(doors,m.oak,-57.5,y,65.3,39.8,h,1.6,.6);
-      const mid = y > 100 ? y+12 : y+h-13;
-      for (const x of [-60,-55.5]) {
-        box(doors,m.trim,x-.55,mid-9,68.5,1.1,18,1,.45);
-        for (const dy of [-8.5,8.5]) box(doors,m.trim,x-.55,mid+dy,66.9,1.1,.9,2.2);
-      }
-    }
+    closetFronts(doors);
     // D01 – D03 桌面、桌下柜和书架。
     desktop(base);
     box(base,m.pale,55.4,5.2,10,40,68.3,51.9);
-    box(base,m.sage,55.4,5.2,61.9,40,59.8,1.5,.4);
-    box(base,m.metal,59,46,63.45,4.2,12,.45,.18);
-    box(base,m.inset,59.7,47,63.9,2.8,10,.2);
-    rod(base,m.stripe,[61,36,63.5],[61,36,65],1.2);
+    recessedFront(base,m.sage,55.4,5.2,63.5,40,59.8,60.6,49.7,true);
+    rod(base,m.dark,[60.6,35.7,63.5],[60.6,35.7,64.1],1.28);
+    rod(base,m.chrome,[60.6,35.7,64.1],[60.6,35.7,64.48],.96);
+    box(base,m.dark,60.49,35.15,64.48,.22,1.1,.04);
     cabinetFeet(base,60.6,90,12,53);
     // D04 里能看到支撑横梁位于桌板后方，桌后到墙留出走线缝。
     for (const x of [-100.1,98.1]) box(base,m.frame,x,61.8,4,2,4,92);
     for (const [label,x,y,z,w,h,d] of blocks) {
       if (label === '衣柜挂杆') rod(cabinet,m.metal,[x,y+1,z+1],[x+w,y+1,z+1],1);
       else if (label === '书架竖板' || label === '书架右侧板') shelfSide(base,x,y,z,w,h,d);
-      else box(base,label === '桌下横梁' ? m.frame : m.oak,x,y,z,w,h,d);
+      else {
+        const part=box(base,label === '桌下横梁' ? m.frame : m.oak,x,y,z,w,h,d);
+        if (label==='桌下前挡板' || label==='层架前挡板') part.userData.axes='yx';
+      }
     }
     loftFrame(base,bed);
     return { base, doors, bed };
@@ -263,11 +424,12 @@ const DormModel = (() => {
     for (let i=0;i<4;i++) {
       const h = i ? 32 : 41.5;
       const d = 101.3 - i*22.6;
-      box(stairs,m.oak,edge-60,y,0,60,h,d);
-      box(stairs,i%2 ? m.pale : m.sage,edge-59.8,y+.4,d,59.6,h-2,1.1,.35);
-      box(stairs,m.stripe,edge-60,y+h-1.6,d-1.2,60,1.6,2.5);
-      box(stairs,m.metal,edge-37,y+h*.58,d+1.15,14,2.8,.7,.3);
-      box(stairs,m.inset,edge-36,y+h*.58+.4,d+1.9,12,1.9,.14);
+      box(stairs,m.oak,edge-60,y,0,60,h,d-2.7).userData.axes='xz';
+      if (i===0) box(stairs,m.sage,edge-59.8,y+.4,d,59.6,h-2,1.1,.35);
+      else recessedFront(stairs,i%2 ? m.pale : m.sage,edge-59.8,y+.4,d+1.1,59.6,h-2,edge-30,y+h*.48);
+      box(stairs,m.stripe,edge-60,y+h-1.6,d-2.7,60,1.6,4.15,.15);
+      box(stairs,m.metal,edge-60,y+h-1.44,d+1.45,60,.24,.07);
+      for (const offset of [-2.1,-1.35,-.6,.15,.9]) box(stairs,m.inset,edge-60,y+h,d+offset,60,.05,.14);
       y+=h;
     }
     // 两侧挡板止于床面以下，床位本身已有楼梯侧立柱。
@@ -286,19 +448,14 @@ const DormModel = (() => {
     return tinted.get(mat);
   }
   function shadeFaces(child, geometry, solids) {
-    const {position,normal,uv} = geometry.attributes;
+    const {position,normal} = geometry.attributes;
     const color = new Float32Array(position.count*3);
     const vertex = new T.Vector3();
     const direction = new T.Vector3();
-    const vertical = child.scale.y > child.scale.x && child.scale.y > child.scale.z;
+    if (child.material.map) mapBoard(child,geometry);
     for (let i=0; i<position.count; i++) {
       vertex.fromBufferAttribute(position,i);
       direction.fromBufferAttribute(normal,i);
-      if (child.material.map && child.geometry === unit) {
-        const axis = Math.abs(direction.x)>.5 ? vertex.z : vertex.x;
-        const depth = Math.abs(direction.y)>.5 ? vertex.z : vertex.y;
-        uv.setXY(i, (vertical ? depth : axis)/110, (vertical ? axis : depth)/85);
-      }
       vertex.addScaledVector(direction,.12);
       let occlusion=0;
       for (const {owner,bounds} of solids) {
@@ -394,6 +551,42 @@ const DormModel = (() => {
     return {station,stairs,cabinetDoors,platform};
   }
 
+  // 实拍床位保留 B01 的顺序，推演床位调换板条纹理、翻转柜门木纹，避免四套相同的木节。
+  function createNeighbors({station,stairs,cabinetDoors}) {
+    const neighbors=new T.Group();
+    for (let i=1;i<=3;i++) {
+      const other=station.clone();
+      const doors=other.children[station.children.indexOf(cabinetDoors)];
+      other.position.x=i===2 ? 0 : -258;
+      other.scale.set(i===2 ? 1 : -1,1,i===1 ? 1 : -1);
+      other.traverse(part=>{
+        if (!part.isMesh) return;
+        const isSlat=part.material.map===planks;
+        if (!isSlat && !(part.parent===doors && part.material.map===wood)) return;
+        part.geometry=part.geometry.clone();
+        const uv=part.geometry.attributes.uv;
+        for (let j=0;j<uv.count;j++) {
+          let u=uv.getX(j),v=uv.getY(j);
+          if (isSlat) {
+            const strip=9*(1-v),row=Math.floor(strip);
+            if ((i+row)%2) u=1-u;
+            v=1-((row+2*i)%9+(strip-row))/9;
+          } else {
+            const lower=v>.75;
+            if (i!==2) u=(lower ? 1 : 640/1536)-u;
+            if (i!==1) v=(lower ? 1.75 : 1.25)-v;
+          }
+          uv.setXY(j,u,v);
+        }
+      });
+      neighbors.add(other);
+    }
+    const opposite=stairs.clone();
+    opposite.scale.z=-1;
+    neighbors.add(opposite);
+    return neighbors;
+  }
+
   function itemMesh(item) {
     const g = new T.Group();
     const body = material(item.color,.58);
@@ -435,5 +628,5 @@ const DormModel = (() => {
     });
     root.removeFromParent();
   }
-  return {refs,surfaces,blocks,createFurniture,roomShell,itemMesh,disposeGroup};
+  return {refs,surfaces,blocks,createFurniture,createNeighbors,roomShell,itemMesh,disposeGroup,ready};
 })();

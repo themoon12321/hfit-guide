@@ -36,12 +36,13 @@
         <button data-view="room">全屋</button>
       </nav>
       <div id="stage">
-        <canvas id="scene" tabindex="0" aria-label="拖动空白处旋转，右键或双指平移，双击聚焦，滚轮或双指缩放"></canvas>
+        <canvas id="scene" tabindex="0" aria-label="拖动空白处旋转，按住 Shift 拖动或双指平移，双击聚焦，滚轮或双指缩放"></canvas>
         <canvas id="rulers" aria-hidden="true"></canvas>
         <div id="focusMark" hidden aria-hidden="true"></div>
+        <button id="detailView" hidden></button>
         <div id="problem" hidden role="alert">当前浏览器无法启动 WebGL 2。可用右上角的下载模型，或在支持硬件加速的浏览器打开。</div>
         <div class="scene-tools">
-          <button id="pan" aria-pressed="false" title="切换为平移，拖动可移动视角">平移</button>
+          <button id="pan" aria-pressed="false" title="切换平移模式，也可按住 Shift 拖动或按住滚轮拖动">平移</button>
           <button id="focusItem" title="聚焦选中物品 (F)">聚焦</button>
           <button id="homeView" title="复位视角" aria-label="复位视角">⟲</button>
           <button id="zoomIn" aria-label="拉近视角">＋</button>
@@ -88,9 +89,10 @@
   <dialog id="help">
     <div class="section-head"><h2>怎么操作</h2><button data-close>关闭</button></div>
     <dl class="instructions">
-      <dt>移动中心</dt><dd>电脑按住右键或 Shift 加左键拖动，手机用双指同向拖动。也可点「平移」再单指拖动。</dd>
+      <dt>移动中心</dt><dd>电脑按住 Shift 用左键拖动，或按住滚轮拖动。手机用双指同向拖动。也可以点「平移」后直接拖动，再点一次退出。</dd>
       <dt>聚焦细节</dt><dd>双击或双点家具，围绕落点旋转。点「聚焦」或按 F 查看选中物品。点 ⟲ 回到当前视角起点。</dd>
       <dt>旋转与缩放</dt><dd>在空白处拖动旋转。滚轮朝指针缩放，双指开合缩放。过道视角可转头，＋ / − 沿过道移动。</dd>
+      <dt>对照实拍</dt><dd>在「衣柜」切换柜门和柜内，在「床铺」从床尾看板面。点「实拍」查看对应照片。</dd>
       <dt>试摆</dt><dd>直接拖动物品，或用左右、前后滑杆微调。红框提示碰撞或超出可用范围。</dd>
       <dt>看尺寸</dt><dd>开启「显示尺寸」，标线随视角移动。可在尺寸列表点选细节、核对实拍。</dd>
     </dl>
@@ -129,7 +131,7 @@
     <select id="photoSelect" aria-label="切换实测照片"></select>
     <img id="photo" alt="家具标注原图">
     <p id="photoCaption"></p>
-    <p class="small">单位为厘米。床架立柱截面、护栏分段和柜脚外形待补拍。床板标高、窗帘、墙面与其余床位的排列为推算。碰撞按直角包围盒计算，不含铰链、开门路径和安装余量。</p>
+    <p class="small">单位为厘米。板缝、拉手、立柱截面、护栏和柜脚按照片估算。床面高度、窗帘、墙面与其余床位的排列为推算。碰撞按直角包围盒计算，不含铰链、开门路径和安装余量。</p>
   </dialog>
   <noscript>请启用 JavaScript 后使用三维试摆。</noscript>
 </body>

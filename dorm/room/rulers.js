@@ -37,7 +37,7 @@ function createRulers(canvas, camera) {
     const font = compact ? 11 : 12;
     const labelHeight = font+10;
     const horizontalTools=matchMedia('(max-height:520px) and (orientation:landscape)').matches;
-    const top = document.getElementById('roomNote').hidden ? 9 : 66;
+    const top = document.getElementById('roomNote').hidden && document.getElementById('detailView').hidden ? 9 : 66;
     const bottom = height-(horizontalTools ? 56 : 8);
     const lanes=[[],[]];
     const occupied=[];

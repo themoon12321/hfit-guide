@@ -46,6 +46,11 @@ main { grid-template-rows: minmax(0, 1fr); }
 .view-hint, #roomNote { position: absolute; left: 16px; bottom: 18px; font-size: 12px; color: #cccfd8; background: #191b20de; padding: 6px 9px; border-radius: 7px; pointer-events: none; }
 #roomNote { display: flex; padding: 4px 8px 4px 4px; gap: 8px; align-items: center; bottom: auto; top: 12px; }
 #inside { color: #10261c; background: var(--accent); pointer-events: auto; }
+#detailView {
+  position: absolute; top: 12px; left: 14px; min-height: 44px;
+  background: #171e1bef; border: 1px solid #8aceaa73; color: #bcf7d3; font-size: 13px;
+}
+#detailView:enabled:hover { background: #224534; }
 #conflict { position: absolute; left: 14px; bottom: 14px; max-width: calc(100% - 84px); border-radius: 8px; background: #fff1e7; color: #9d3417; font-weight: 640; font-size: 13px; padding: 7px 10px; pointer-events: none; }
 #conflict:not([hidden]) + .view-hint { display: none; }
 #problem { position: absolute; inset: 36% 15%; line-height: 1.6; }
@@ -111,6 +116,7 @@ dialog .primary { margin-top: 16px; }
   .scene-tools button { width: 42px; min-height: 42px; }
   .view-hint { left: 5px; bottom: 5px; font-size: 11px; }
   #roomNote { top: 6px; font-size: 11px; left: 7px; }
+  #detailView { top: 6px; left: 6px; padding-inline: 9px; font-size: 12px; }
   #roomNote button { font-size: 12px; min-height: 38px; }
   .caption { padding: 5px 8px 5px 12px; min-height: 54px; gap: 5px; }
   .caption strong { font-size: 14px; }
