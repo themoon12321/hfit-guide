@@ -49,12 +49,12 @@ const DormDimensions = (() => {
   detail('under','D03','右侧柜板深',51.9);
   detail('under','D03','左柜距墙',8,{ approx:true });
   detail('under','D03','右柜距墙',10,{ approx:true });
-  detail('under','D07','小柜上层入口高',24.4);
-  detail('under','D07','小柜上层内部高',32.5);
-  detail('under','D07','小柜内部深',47.8);
-  detail('under','D07','小柜板厚',1.5);
-  detail('under','D07','铰链占用宽',2.5);
-  detail('under','D07','铰链占用深',8);
+  line('under','D07','小柜上层入口高',24.4,[56.9,41,61.9],'y');
+  line('under','D07','小柜上层内部高',32.5,[77,41,14.1],'y');
+  line('under','D07','小柜内部深',47.8,[65,41,14.1],'z');
+  line('under','D07','小柜板厚',1.5,[63,39.5,61.9],'y');
+  line('under','D07','铰链占用宽',2.5,[91.4,12,61.9],'x');
+  line('under','D07','铰链占用深',8,[91.4,12,53.9],'z');
 
   line('bed','B01','床板长',195,[-97.5,184,95.5],'x',{ overview:true });
   line('bed','B01','床板宽',90,[97.5,184,5.5],'z',{ overview:true });
@@ -93,9 +93,10 @@ const DormDimensions = (() => {
   line('stairs','S01','上阶高',32,[-159,41.5,78.7],'y');
   line('stairs','S01','踏面深',22.6,[-128,41.5,78.7],'z');
   line('stairs','S01','顶阶深',33.5,[-128,137.5,0],'z');
-  detail('stairs','S02','抽屉内盒宽',46.7);
-  detail('stairs','S02','抽屉内盒深',22);
-  detail('stairs','S02','抽屉挡板高',10.7);
+  // 以关闭的中屉为基准，显示时跟随正在观察的抽屉平移。
+  line('stairs','S02','抽屉内盒宽',46.7,[-152.35,77.5,45.1],'x');
+  line('stairs','S02','抽屉内盒深',22,[-129,77.5,34.1],'z');
+  line('stairs','S02','抽屉挡板高',10.7,[-152.35,77.5,34.1],'y');
   detail('stairs','S02','抽屉总深',25);
 
   function measurements(config) {
@@ -127,7 +128,7 @@ const DormDimensions = (() => {
         '单床位和四人间使用同一原点。床面离地 184 cm 为推算。门窗、过道、床架截面、柜脚与护栏分段待实测，四床排布仅作示意。',
         '床板试摆面为 195 × 90 cm。九条板的分宽、板缝、拉手和扶手轮廓按照片估算，不宜用作加工或安装尺寸。',
         '摆放面 x/y/z 是左后底角，w/d/h 是宽深高上限。请扣除障碍物、安装空间和开门路径，保留余量。',
-        '物品 x/z 相对各自摆放面左后角，turned 为 true 时宽深互换。示例区以外的床位仅用于观察。'
+        '物品 x/z 相对各自摆放面的局部原点，turned 为 true 时宽深互换。小柜宽度、下层净高和开合行程为推算，抽屉试摆高度取挡板高。'
       ],
       config, surfaces:zones, obstacles:DormModel.blocks.map(([name,x,y,z,w,h,d])=>({name,x,y,z,w,h,d})),
       measurements:measurements(config), photos:DormModel.refs, items

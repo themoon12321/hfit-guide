@@ -5,7 +5,7 @@ const DormModel = (() => {
     D01: ['书桌与层架', '桌面宽 115.5、深 53.4，层架下方主开口宽 72.1、高 54.2。'],
     D02: ['桌下柜体', '桌面离地 76，右侧柜门宽 40、高 59.8。竖向嵌入式拉手下方是锁芯。'],
     D03: ['桌下空间', '桌下净宽 73，前挡板下沿高 65.4，桌面下沿高 73.5。后方方管截面为 4 × 2，其上缘距桌面下沿约 7.7。'],
-    D04: ['桌后支撑原片', '从桌下看向背墙。后方横梁、侧板和穿线孔可见，连接件与柜脚轮廓暂按照片估算。'],
+    D04: ['桌下墙面与支撑', '一个五孔电源插座和一个网线插口。安装位置按照片估算，网口能否使用以实际网络开通情况为准。'],
     D06: ['开放式书架原片', '最上层敞开，隔板前端有圆角。上面看得到床板和支撑方管。'],
     D07: ['桌下小柜', '上层入口高 24.4，内部高 32.5。柜内深 47.8。'],
     D09: ['桌后挡板', '后挡板距墙约 8.5，随摆位变化。'],
@@ -17,20 +17,31 @@ const DormModel = (() => {
     C03: ['衣柜下层', '内部宽 77.3、深 55.8、高 113。挂杆直径约 2。'],
     C04: ['衣柜顶部', '柜顶上方有横梁，梁下空间按照片推算。'],
     S01: ['楼梯柜', '踏步宽 60，底阶高约 41.5，其余约 32。'],
-    S02: ['楼梯抽屉', '内盒宽 46.7、深 22、高 10.7。抽屉在模型中为闭合状态。'],
+    S02: ['楼梯抽屉', '内盒宽 46.7、深 22，挡板高 10.7。试摆按挡板高度保守估算，抽屉行程为示意。'],
     P01: ['1 / 4 号位床侧', '这张照片中床侧宽 57、纵深 101。各寝室有差异。'],
     P02: ['2 / 3 号位床侧', '这张照片中床侧宽 22、纵深 101。各寝室有差异。']
   };
 
-  function surfaces({ side, aisle }) {
+  const drawerTravel=22;
+  const drawerZones={};
+  for (let i=1;i<=3;i++) {
+    drawerZones['drawer'+i]={
+      name:'楼梯'+['下','中','上'][i-1]+'抽屉', view:'stairs', ref:'S02',
+      x:-152.35, y:45.5+(i-1)*32, z:101.3-i*22.6-22, w:46.7, d:22, h:10.7, shared:'row'
+    };
+  }
+  function surfaces({ side, aisle, left=-381, right=101+side }) {
     return {
       desk: { name: '桌面', x: -17.6, z: 10.1, y: 76, w: 115.5, d: 53.4, h: 103.5, view: 'desk', ref: 'D01' },
       bed: { name: '床板', x: -97.5, z: 5.5, y: 184, w: 195, d: 90, h: 194, view: 'bed', ref: 'B01' },
       upper: { name: '衣柜上层', x: -96.4, z: 9.5, y: 121.2, w: 77.3, d: 55.8, h: 48.3, view: 'closet', ref: 'C02' },
       lower: { name: '衣柜下层', x: -96.4, z: 9.5, y: 6.7, w: 77.3, d: 55.8, h: 113, view: 'closet', ref: 'C03' },
+      smallUpper: { name:'桌下小柜上层', x:56.9, z:14.1, y:41, w:37, d:47.8, h:32.5, entryHeight:24.4, view:'under', ref:'D07' },
+      smallLower: { name:'桌下小柜下层', x:56.9, z:14.1, y:6.7, w:37, d:47.8, h:32.8, view:'under', ref:'D07' },
+      ...drawerZones,
       under: { name: '桌下地面', x: -17.6, z: 1, y: 0, w: 73, d: 62.5, h: 73.5, view: 'under', ref: 'D03' },
       side: { name: '床侧地面', x: 101, z: 0, y: 0, w: side, d: 101, h: 378, view: 'side', ref: side === 22 ? 'P02' : 'P01' },
-      aisle: { name: '过道地面', x: -381, z: 101, y: 0, w: 482 + side, d: aisle, h: 378, view: 'room', ref: 'P01' }
+      aisle: { name: '公共过道', x:left, z:101, y:0, w:right-left, d:aisle, h:378, view:'room', ref:null, shared:'room' }
     };
   }
 
@@ -47,7 +58,9 @@ const DormModel = (() => {
     ['上层挡板', -17.6, 138.2, 8.5, 115.1, 10.7, 1.6],
     ['桌下前挡板', -17.6, 65.4, 60.5, 113, 8.1, 2],
     ['桌下横梁', -97.3, 61.8, 2, 194.6, 4, 2],
-    ['衣柜挂杆', -96.4, 111.5, 36.2, 77.3, 2, 2]
+    ['衣柜挂杆', -96.4, 111.5, 36.2, 77.3, 2, 2],
+    ['小柜下铰链',91.4,12,53.9,2.5,5,8],
+    ['小柜上铰链',91.4,53,53.9,2.5,5,8]
   ];
 
   // 预先按照片中每一块板的透视烘焙。贴图加载时使用相近的底色，慢网下也能先试摆。
@@ -238,12 +251,49 @@ const DormModel = (() => {
     return mesh(parent,geometry,mat,0,0,z);
   }
 
+  // 门扇围绕外缘的铰链转动，合并材质时保留每扇门独立的旋转中心。
+  function hinge(source,key,x,z,sign) {
+    const pivot=bake(source);
+    for (const child of pivot.children) child.position.set(-x,0,-z);
+    pivot.position.set(x,0,z);
+    pivot.name=key;
+    pivot.userData={part:key,turn:sign*Math.PI*.496};
+    return pivot;
+  }
+
+  function wallPorts() {
+    const m=materials, face=new T.Group();
+    for (const cx of [-4.33,4.33]) {
+      box(face,m.shell,cx-4.28,-4.3,0,8.56,8.6,.94,.2);
+      box(face,m.trim,cx-4.03,-4.05,.92,8.06,8.1,.19,.07);
+    }
+    // D04 左侧为五孔面板，右侧是有标签框、防尘盖和插槽的单口网络面板。
+    for (const [dx,y,angle] of [[-.7,2.1,0],[.7,2.1,0],[0,-.32,0],[-.98,-1.94,.47],[.98,-1.94,-.47]]) {
+      const slot=box(face,m.dark,-4.33+dx-.14,y-.48,1.105,.28,.96,.04,.014);
+      slot.rotation.z=angle;
+    }
+    box(face,m.metal,2.25,1.58,1.1,4.16,.84,.06);
+    box(face,m.shell,2.36,1.67,1.16,3.94,.66,.07);
+    box(face,m.shell,3.13,-1.78,1.1,2.4,2.72,.34,.1);
+    box(face,m.dark,3.55,-1.27,1.43,1.56,1.11,.04);
+    box(face,m.dark,3.93,-1.52,1.43,.8,.28,.04);
+    for(let i=0;i<8;i++) box(face,m.metal,3.7+i*.17,-.64,1.47,.07,.36,.04);
+    const cover=box(face,m.shell,3.36,-.25,1.43,1.94,.97,.26,.08);
+    cover.rotation.x=-.24;
+    const plates=bake(face);
+    plates.position.set(16,32,.04);
+    plates.name='Power and Ethernet';
+    plates.userData={part:'ports'};
+    return plates;
+  }
+
   // C01：从十字门缝向外画四扇门。面板切角嵌入白框，拉手沿中缝折回，与门框连成一体。
-  function closetFronts(doors) {
+  function closetFronts() {
     const m=materials, w=40;
-    box(doors,m.dark,-57.99,5.4,65.34,.48,166.6,.2);
-    box(doors,m.dark,-97.75,120.78,65.36,80,.44,.2);
+    const fronts=new T.Group();
+    fronts.name='Closet fronts';
     for (const upper of [false,true]) for (const right of [false,true]) {
+      const doors=new T.Group();
       const x=right ? -57.6 : -57.9;
       const y=upper ? 121.7 : 120.3;
       const h=upper ? 50.5 : 115.1;
@@ -262,7 +312,12 @@ const DormModel = (() => {
         [.1,20],[1.95,18.15]]),66.8,1.86,.05);
       relief(doors,m.shell,shape([[1.53,-.36],[2.39,-.36],[2.39,18.39],[.1,20.68],
         [.1,19.47],[1.53,18.04]]),68.67,.23,.06);
+      const edge=right ? x+w : x-w;
+      const key=(upper ? 'upper' : 'lower')+(right ? 'R' : 'L');
+      const leaf=hinge(doors,key,edge,66.9,right ? 1 : -1);
+      fronts.add(leaf);
     }
+    return fronts;
   }
 
   // D02、S01：在门/屉面开槽，同一组嵌入式银色拉手分别竖装、横装。
@@ -384,8 +439,7 @@ const DormModel = (() => {
 
   function makeStation() {
     const base = new T.Group();
-    const doors = group(base);
-    const bed = group(base);
+    const bed = new T.Group();
     const m = materials;
     // 左侧衣柜。让门板和柜内搁板分别遵循 C01、C02、C03 的量值。
     const cabinet = group(base);
@@ -393,19 +447,29 @@ const DormModel = (() => {
     box(cabinet,m.pale,-96.4,5.2,8,77.3,165.8,1.5).userData.axes='xy';
     for (const y of [5.2,119.7,169.5]) box(cabinet,m.oak,-96.4,y,9.5,77.3,1.5,55.8);
     cabinetFeet(cabinet,-92,-23.5,10,55);
-    closetFronts(doors);
+    for (const x of [-96.4,-19.1]) for (const y of [14,63,109,129,161]) {
+      box(cabinet,m.metal,x===-96.4 ? x : x-.67,y-1.6,60,.67,3.2,5.25,.1);
+    }
     // D01 – D03 桌面、桌下柜和书架。
     desktop(base);
-    box(base,m.pale,55.4,5.2,10,40,68.3,51.9);
-    recessedFront(base,m.sage,55.4,5.2,63.5,40,59.8,60.6,49.7,true);
-    rod(base,m.dark,[60.6,35.7,63.5],[60.6,35.7,64.1],1.28);
-    rod(base,m.chrome,[60.6,35.7,64.1],[60.6,35.7,64.48],.96);
-    box(base,m.dark,60.49,35.15,64.48,.22,1.1,.04);
+    for (const x of [55.4,93.9]) box(base,m.oak,x,5.2,10,1.5,68.3,51.9);
+    box(base,m.pale,56.9,5.2,12.6,37,68.3,1.5).userData.axes='xy';
+    for (const y of [5.2,39.5]) box(base,m.oak,56.9,y,14.1,37,1.5,47.8).userData.axes='xz';
+    const small=new T.Group();
+    recessedFront(small,m.sage,55.4,5.2,63.5,40,59.8,60.6,49.7,true);
+    rod(small,m.dark,[60.6,35.7,63.5],[60.6,35.7,64.1],1.28);
+    rod(small,m.chrome,[60.6,35.7,64.1],[60.6,35.7,64.48],.96);
+    box(small,m.dark,60.49,35.15,64.48,.22,1.1,.04);
     cabinetFeet(base,60.6,90,12,53);
     // D04 里能看到支撑横梁位于桌板后方，桌后到墙留出走线缝。
     for (const x of [-100.1,98.1]) box(base,m.frame,x,61.8,4,2,4,92);
     for (const [label,x,y,z,w,h,d] of blocks) {
       if (label === '衣柜挂杆') rod(cabinet,m.metal,[x,y+1,z+1],[x+w,y+1,z+1],1);
+      else if (label.endsWith('铰链')) {
+        box(base,m.chrome,x+w-.5,y,z,.5,h,d,.12);
+        box(base,m.metal,x,y+1,z+3,w,2.5,d-3,.15);
+        box(small,m.chrome,x-3,y,61.51,4,h,.39,.1);
+      }
       else if (label === '书架竖板' || label === '书架右侧板') shelfSide(base,x,y,z,w,h,d);
       else {
         const part=box(base,label === '桌下横梁' ? m.frame : m.oak,x,y,z,w,h,d);
@@ -413,20 +477,39 @@ const DormModel = (() => {
       }
     }
     loftFrame(base,bed);
-    return { base, doors, bed };
+    return {base,small,bed};
   }
 
   function makeSteps() {
     const stairs = new T.Group();
+    const drawers = new T.Group();
     const m = materials;
     let y = 0;
     const edge = -99;
     for (let i=0;i<4;i++) {
       const h = i ? 32 : 41.5;
       const d = 101.3 - i*22.6;
-      box(stairs,m.oak,edge-60,y,0,60,h,d-2.7).userData.axes='xz';
-      if (i===0) box(stairs,m.sage,edge-59.8,y+.4,d,59.6,h-2,1.1,.35);
-      else recessedFront(stairs,i%2 ? m.pale : m.sage,edge-59.8,y+.4,d+1.1,59.6,h-2,edge-30,y+h*.48);
+      box(stairs,m.oak,edge-60,y+h-1.6,0,60,1.6,d-2.7).userData.axes='xz';
+      if (i===0) {
+        box(stairs,m.sage,edge-59.8,y+.4,d,59.6,h-2,1.1,.35);
+      } else {
+        const key='drawer'+i, zone=drawerZones[key];
+        const tray=new T.Group();
+        recessedFront(tray,i%2 ? m.pale : m.sage,edge-59.8,y+.4,d+1.1,59.6,h-2,edge-30,y+h*.48);
+        // S02 的 46.7 × 22 为内净尺寸，底、背及两侧与抽面一起移动。
+        box(tray,m.pale,zone.x-1.5,zone.y-1.5,zone.z-1.5,49.7,1.5,23.5);
+        box(tray,m.oak,zone.x,zone.y,zone.z-1.5,zone.w,10.7,1.5);
+        for (const x of [zone.x-1.5,zone.x+zone.w]) {
+          box(tray,m.oak,x,zone.y,zone.z-1.5,1.5,zone.h,23.5);
+          box(tray,m.metal,x+.75+(x<zone.x ? -1.3 : 1.3)-.55,zone.y+1,zone.z-1.5,1.1,2.5,23);
+        }
+        for (const x of [edge-59.9,edge-4]) box(stairs,m.oak,x,y,0,3.9,h-1.6,d-.15);
+        box(stairs,m.oak,edge-56,y,1,52,h-1.6,1.5);
+        const drawer=bake(tray);
+        drawer.name=key;
+        drawer.userData={part:key,travel:drawerTravel};
+        drawers.add(drawer);
+      }
       box(stairs,m.stripe,edge-60,y+h-1.6,d-2.7,60,1.6,4.15,.15);
       box(stairs,m.metal,edge-60,y+h-1.44,d+1.45,60,.24,.07);
       for (const offset of [-2.1,-1.35,-.6,.15,.9]) box(stairs,m.inset,edge-60,y+h,d+offset,60,.05,.14);
@@ -434,7 +517,10 @@ const DormModel = (() => {
     }
     // 两侧挡板止于床面以下，床位本身已有楼梯侧立柱。
     for (const x of [-161,-99]) box(stairs,m.oak,x-1,0,1,2,177,97);
-    return stairs;
+    const result=bake(stairs);
+    result.add(drawers);
+    result.name='Stair storage';
+    return result;
   }
 
   // 按实际板件尺寸铺设木纹。在固定接缝和内角附近降低间接光，避免模型显得悬浮。
@@ -502,7 +588,7 @@ const DormModel = (() => {
     return result;
   }
 
-  function roomShell(left,right,depth) {
+  function roomShell(left,right,depth,windowSide=true,whole=false) {
     const m = materials;
     const floor = new T.Group();
     box(floor,m.floor,left,-4,-2,right-left,4,depth+3);
@@ -511,8 +597,6 @@ const DormModel = (() => {
     const back = new T.Group();
     box(back,m.paint,left,0,-4,right-left,262,4);
     box(back,m.stripe,left,0,0,right-left,7,1);
-    box(back,m.trim,8,28,0,16,8,1.5,.45);
-    for (const x of [10,13,18,21]) box(back,m.dark,x,31,1.52,.55,2,.15);
     const end = new T.Group();
     // 照片只显示窗户相对床头的位置，窗洞与侧墙高度按示意处理。
     box(end,m.paint,right,0,0,4,82,depth);
@@ -527,27 +611,37 @@ const DormModel = (() => {
     }
     const enclosure = new T.Group();
     box(enclosure,m.paint,left,262,-4,right-left,116,4);
-    box(enclosure,m.paint,left,0,depth,right-left,378,4);
+    box(enclosure,m.paint,left,262,depth,right-left,116,4);
     box(enclosure,m.paint,left-4,0,0,4,378,depth);
     box(enclosure,m.paint,right,253,0,4,125,depth);
     box(enclosure,m.paint,left,378,0,right-left,3,depth);
-    box(enclosure,m.stripe,left,0,depth-1,right-left,7,1);
     box(enclosure,m.stripe,left,0,0,1,7,depth);
     const closed = bake(enclosure);
     closed.visible=false;
     closed.traverse(child => { child.castShadow=false; });
-    return { floor:bake(floor), end:bake(end), back:bake(back), closed };
+    const sideWall=new T.Group();
+    if (!windowSide) box(sideWall,m.paint,right,0,0,4,262,depth);
+    const result={floor:bake(floor), end:bake(windowSide ? end : sideWall), back:bake(back), closed};
+    if (whole) {
+      const front=new T.Group();
+      box(front,m.paint,left,0,depth,right-left,262,4);
+      box(front,m.stripe,left,0,depth-1,right-left,7,1);
+      result.front=bake(front);
+    }
+    return result;
   }
 
   function createFurniture() {
-    const {base,doors,bed} = makeStation();
-    base.remove(doors,bed);
-    const cabinetDoors = bake(doors);
+    const {base,small,bed} = makeStation();
+    const cabinetDoors = closetFronts();
     const platform = bake(bed);
+    platform.name='Bed and rails';
     const unit = bake(base);
+    unit.name='Desk and wardrobe';
     const station = new T.Group();
-    station.add(unit,platform,cabinetDoors);
-    const stairs = bake(makeSteps());
+    station.name='Loft unit';
+    station.add(unit,platform,cabinetDoors,hinge(small,'small',95.4,63.5,1),wallPorts());
+    const stairs = makeSteps();
     return {station,stairs,cabinetDoors,platform};
   }
 
@@ -562,7 +656,7 @@ const DormModel = (() => {
       other.traverse(part=>{
         if (!part.isMesh) return;
         const isSlat=part.material.map===planks;
-        if (!isSlat && !(part.parent===doors && part.material.map===wood)) return;
+        if (!isSlat && !(part.parent.parent===doors && part.material.map===wood)) return;
         part.geometry=part.geometry.clone();
         const uv=part.geometry.attributes.uv;
         for (let j=0;j<uv.count;j++) {
@@ -628,5 +722,5 @@ const DormModel = (() => {
     });
     root.removeFromParent();
   }
-  return {refs,surfaces,blocks,createFurniture,createNeighbors,roomShell,itemMesh,disposeGroup,ready};
+  return {refs,surfaces,blocks,drawerTravel,createFurniture,createNeighbors,roomShell,itemMesh,disposeGroup,ready};
 })();
