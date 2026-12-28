@@ -54,7 +54,12 @@ main { flex:1; min-height:0; display:flex; flex-direction:column; }
 #pan[aria-pressed="true"] { color:var(--accent); background:#84e8ab20; }
 .view-hint { left:clamp(14px,2vw,36px); bottom:20px; pointer-events:none; font-size:12px; padding:7px 12px; color:#cbced4; }
 #roomNote, #detailView { top:12px; left:clamp(14px,2vw,36px); gap:8px; font-size:12px; padding-inline:12px; min-height:44px; }
-#roomNote { padding-left:4px; }
+#roomNote { padding:3px; gap:2px; }
+#roomNote button { font-size:13px; color:#e3e7ec; min-height:42px; }
+#roomNote button[aria-pressed="true"] { color:#c8f9dd; background:#49705c88; }
+#stage.indoor { background:linear-gradient(#c7dbeb,#edf5fb 50%,#e0e4de); }
+#stage.indoor[data-facing="entry"] { background:linear-gradient(#eae2d4,#fbf7ed 55%,#dcd6cb); }
+#sourceLink { color:var(--accent); text-decoration:none; font-size:13px; white-space:nowrap; padding:12px 6px; }
 #inside { color:#b3f6ce; background:#84e8ab1a; }
 #conflict { position:absolute; top:14px; left:50%; transform:translateX(-50%); max-width:70%; padding:8px 12px; border-radius:10px; color:#ffccb7; background:#421f18ee; font-size:13px; pointer-events:none; }
 #problem { position:absolute; inset:35% 15%; line-height:1.6; }
@@ -198,7 +203,7 @@ dialog .primary { margin-top: 16px; }
 @media (max-width:800px) and (min-height:521px) {
   .caption { flex-direction:column; padding:3px 14px calc(10px + env(safe-area-inset-bottom)); gap:0; }
   .current-view { width:100%; }
-  #photoLink { margin-left:auto; }
+  #photoLink,#sourceLink { margin-left:auto; }
   .dock { width:100%; gap:4px; }
   .dock button { flex:1; padding-inline:3px; }
   #editor:not([hidden]) { display:block; }
@@ -220,6 +225,7 @@ dialog .primary { margin-top: 16px; }
   .scene-tools button { width:41px; min-height:42px; }
   .view-hint { display:none; }
   #roomNote,#detailView { font-size:12px; left:9px; top:8px; }
+  #roomNote button { padding-inline:10px; font-size:12px; }
   .current-view strong { font-size:14px; }
   #photoLink { font-size:12px; }
   .row>input,.row>select,.dimensions input { font-size:16px; }

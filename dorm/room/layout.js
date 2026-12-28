@@ -48,6 +48,13 @@ const DormLayout=(()=>{
     data.roomAxis={x:'门到窗',y:'向上',z:'左排朝右排',origin:'leftWindow 床位的局部原点'};
     data.wallServices={power:1,ethernet:1,ref:'D04',approx:true};
     data.drawerTravel={value:DormModel.drawerTravel,approx:true};
+    const {left,right,depth}=data.config;
+    const {entry,balcony}=DormInterior.openings(depth);
+    data.openings={
+      entry:{...entry,approx:true,hinge:[left+1,0,depth/2+entry.width/2],swing:'向室内'},
+      balcony:{...balcony,approx:true,hinge:[right+5,0,depth/2+balcony.offset-balcony.width/2],swing:'向阳台'}
+    };
+    data.notes.push('openings 的尺寸、开向和门轴 hinge 均为室内照片推算。turn 是绕局部 Y 轴旋转的弧度。分配过道空间时要为门扇和出入留出余量。');
     data.beds=beds.map(b=>{
       const {side}=frame(config,b.key);
       const surfaces=DormModel.surfaces(frame(config,b.key));

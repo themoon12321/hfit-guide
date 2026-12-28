@@ -47,6 +47,18 @@ function createDormFurniture(scene,redraw) {
   function members(bed,name) {
     return (groups[name] || [name]).map(key=>parts.get(bed)[key]);
   }
+  // 两扇房门为四个床位共有。尺寸变化后把开合状态迁移到新门轴上。
+  function bindDoors(shell) {
+    for (const key of ['entry','balcony']) {
+      const next=(key==='entry' ? shell.entry : shell.end).getObjectByName(key);
+      const old=parts.get(layout.beds[0].key)[key];
+      if (old) {
+        moving.delete(old);
+        if (opened.delete(old)) {opened.add(next);apply(next,1);}
+      }
+      for (const byName of parts.values()) byName[key]=next;
+    }
+  }
   function isOpen(bed,name,all=false) {
     const group=members(bed,name);
     return all ? group.every(obj=>opened.has(obj)) : group.some(obj=>opened.has(obj));
@@ -70,19 +82,20 @@ function createDormFurniture(scene,redraw) {
         moving.set(obj,{from,end,start:performance.now(),duration:Math.max(110,Math.abs(end-from)*(obj.userData.travel ? 310 : 375))});
       }
     }
-    redraw(true);
+    redraw();
   }
   function seek(bed,name,t) {
     for (const obj of members(bed,name)) {
       moving.delete(obj);
       apply(obj,t);
     }
-    redraw(true);
+    redraw();
   }
   // 锚点用门扇或抽屉的局部坐标，沿动画轨迹投影，镜像床位同样适用。
   function anchor(bed,key,point) {
     if (key==='stairs') key='drawer2';
     const obj=parts.get(bed)[key];
+    if (obj?.userData.anchor) return obj.localToWorld(point.fromArray(obj.userData.anchor));
     if (key==='closet') return stations[layout.byKey[bed].model].localToWorld(point.set(-57.75,120.8,69));
     if (key==='ports') return obj.localToWorld(point.set(0,0,1.3));
     if (key==='small') point.set(69.5,42,63.8);
@@ -99,11 +112,11 @@ function createDormFurniture(scene,redraw) {
       apply(obj,motion.from+(motion.end-motion.from)*(t*t*(3-2*t)));
       if (t===1) moving.delete(obj);
     }
-    if (moving.size) redraw(true);
+    if (moving.size) redraw();
     return true;
   }
   function slide(bed,surface) {
     return layout.isDrawer(surface) ? parts.get(bed)[surface].position.z : 0;
   }
-  return {show,showPlates,isOpen,set,tick,slide,anchor,seek,settled:()=>moving.size===0};
+  return {show,showPlates,isOpen,set,tick,slide,anchor,seek,bindDoors,settled:()=>moving.size===0};
 }

@@ -18,7 +18,7 @@ function onPinPress(button,activate) {
 
 /* 车机式门控。按钮投影到实际部件，指针捕获只发生在按钮上，画布保留旋转和缩放。 */
 function createPartPins({layer,canvas,camera,furniture,toggle,seek,settle}) {
-  const names={closet:'衣柜',upperL:'左上柜门',upperR:'右上柜门',lowerL:'左下柜门',lowerR:'右下柜门',
+  const names={entry:'入户门',balcony:'阳台门',closet:'衣柜',upperL:'左上柜门',upperR:'右上柜门',lowerL:'左下柜门',lowerR:'右下柜门',
     small:'桌下柜门',drawer1:'下层抽屉',drawer2:'中层抽屉',drawer3:'上层抽屉',ports:'插座与网口',stairs:'楼梯抽屉'};
   const icons={
     closet:'M3 5h18v14H3zM12 5v14M9 11v2m6-2v2',
@@ -32,11 +32,13 @@ function createPartPins({layer,canvas,camera,furniture,toggle,seek,settle}) {
     station:['closet','small','stairs'],
     closet:['upperL','upperR','lowerL','lowerR'],
     stairs:['drawer1','drawer2','drawer3'],
-    under:['small','ports']
+    under:['small','ports'],
+    inside:['entry','balcony'],entry:['entry','balcony'],balcony:['entry','balcony']
   };
   const point=new THREE.Vector3(), buttons=new Map();
   let gesture;
   function direction(key,hand) {
+    if (key==='entry' || key==='balcony') return -1;
     if (key==='closet' || key.startsWith('drawer')) return 1;
     return key.endsWith('L') ? -hand : hand;
   }
@@ -118,7 +120,8 @@ function createPartPins({layer,canvas,camera,furniture,toggle,seek,settle}) {
       if (button.hidden) continue;
       areas.push({x,y});
       button.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)';
-      const tagText=key==='ports' && x>60 && x<w-60 ? '插座与网口' : view==='station' && w>=620 && h>=635 ? (key==='stairs' ? '抽屉' : key==='small' ? '小柜' : '衣柜') : '';
+      const tagText=(key==='entry'||key==='balcony') && x>50 && x<w-50 ? (isOpen ? '关门' : '开门') :
+        key==='ports' && x>60 && x<w-60 ? '插座与网口' : view==='station' && w>=620 && h>=635 ? (key==='stairs' ? '抽屉' : key==='small' ? '小柜' : '衣柜') : '';
       if (ctl.bed===bed && ctl.open===isOpen && tag.textContent===tagText && ctl.view===view) continue;
       Object.assign(ctl,{bed,hand,open:isOpen,view});
       const name=key.endsWith('L') || key.endsWith('R') ?

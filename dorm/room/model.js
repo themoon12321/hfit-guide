@@ -96,19 +96,16 @@ const DormModel = (() => {
     oak: new T.MeshStandardMaterial({ map: wood, roughness: .69 }),
     pale: new T.MeshStandardMaterial({ map: wood, color: 0xfffaf6, roughness: .72 }),
     plank: new T.MeshStandardMaterial({ map: planks, roughness:.85 }),
-    floor: material(0xe2ded2), seam: material(0xbab7ad),
-    paint: material(0xe9e7de), trim: material(0xeeede5, .45, .15),
+    floor: material(0xbdbab6), trim: material(0xeeede5, .45, .15),
     frame: material(0xeeeae0, .45, .13), sage: material(0x818b84, .56),
     shell: material(0xfbf6ed, .42), recess: material(0xd8cfc0, .6),
     chrome: material(0xe0e5eb, .22, .64), grip: material(0xe9edf0, .36, .1),
     socket: material(0x8d999f, .48, .18),
     inset: material(0x56666a), stripe: material(0x525b60),
     metal: material(0xb1b9b8, .36, .48), dark: material(0x303c3d),
-    curtain: material(0x3d6378, .91), light: material(0xeef1ea),
-    glass: material(0xc3dce1), felt: material(0x344a4e)
+    light: material(0xeef1ea), felt: material(0x344a4e)
   };
   const ready=Promise.allSettled(pending);
-  materials.glass.emissive.setHex(0x657e84);
   // 银色拉手在柜下也会接到窗户的反光。只给五金使用小尺寸环境贴图。
   function windowLight() {
     const env=document.createElement('canvas');
@@ -134,11 +131,16 @@ const DormModel = (() => {
     mat.envMapIntensity=mat===materials.grip ? 1 : 1.36;
   }
   const unit = new T.BoxGeometry(1, 1, 1);
-  const plain = new T.MeshBasicMaterial({ color: 0x233830, transparent: true, opacity: .11, depthWrite: false });
+  const contactMap=document.createElement('canvas');
+  contactMap.width=contactMap.height=96;
+  const pen=contactMap.getContext('2d');
+  pen.filter='blur(8px)';
+  pen.fillStyle='#fff';
+  pen.fillRect(16,16,64,64);
+  const plain = new T.MeshBasicMaterial({map:new T.CanvasTexture(contactMap),color:0x241d16,transparent:true,opacity:.21,depthWrite:false});
   function mesh(group, geometry, mat, x, y, z) {
     const object = new T.Mesh(geometry, mat);
     object.position.set(x, y, z);
-    object.castShadow = object.receiveShadow = true;
     group.add(object);
     return object;
   }
@@ -538,21 +540,29 @@ const DormModel = (() => {
     const color = new Float32Array(position.count*3);
     const vertex = new T.Vector3();
     const direction = new T.Vector3();
-    if (child.material.map) mapBoard(child,geometry);
+    if (child.material.map===wood || child.material.map===planks) mapBoard(child,geometry);
     for (let i=0; i<position.count; i++) {
       vertex.fromBufferAttribute(position,i);
       direction.fromBufferAttribute(normal,i);
       vertex.addScaledVector(direction,.12);
       let occlusion=0;
       for (const {owner,bounds} of solids) {
-        if (owner === child) continue;
+        if (owner===child || owner.material===materials.plaster) continue;
         const dx=Math.max(bounds.min.x-vertex.x,0,vertex.x-bounds.max.x);
         const dy=Math.max(bounds.min.y-vertex.y,0,vertex.y-bounds.max.y);
         const dz=Math.max(bounds.min.z-vertex.z,0,vertex.z-bounds.max.z);
         const dist=dx*dx+dy*dy+dz*dz;
         if (dist<144) occlusion=Math.max(occlusion,.42*Math.exp(-Math.sqrt(dist)/4));
       }
-      const value=1-occlusion;
+      // 低细分的倒角件不在大三角形上插值强遮蔽，否则会留下斜向色块。
+      let value=1-occlusion*(child.geometry===unit ? .73 : .18);
+      if (child.material===materials.plaster) {
+        value*=1-.23*Math.exp(-Math.max(vertex.y,0)/65)-.1*Math.exp(-Math.abs(378-vertex.y)/16);
+      }
+      if (child.material===materials.curtainBlue) {
+        const fold=geometry.attributes.position.getZ(i)-child.position.z;
+        value*=.70+.29*fold/2.75;
+      }
       color.set([value,value,value],i*3);
     }
     geometry.setAttribute('color',new T.BufferAttribute(color,3));
@@ -588,48 +598,7 @@ const DormModel = (() => {
     return result;
   }
 
-  function roomShell(left,right,depth,windowSide=true,whole=false) {
-    const m = materials;
-    const floor = new T.Group();
-    box(floor,m.floor,left,-4,-2,right-left,4,depth+3);
-    for (let x=right-60;x>left;x-=60) box(floor,m.seam,x,.01,0,.15,.02,depth);
-    for (let z=60;z<depth;z+=60) box(floor,m.seam,left,.01,z,right-left,.02,.15);
-    const back = new T.Group();
-    box(back,m.paint,left,0,-4,right-left,262,4);
-    box(back,m.stripe,left,0,0,right-left,7,1);
-    const end = new T.Group();
-    // 照片只显示窗户相对床头的位置，窗洞与侧墙高度按示意处理。
-    box(end,m.paint,right,0,0,4,82,depth);
-    box(end,m.paint,right,82,0,4,171,24);
-    box(end,m.paint,right,82,depth-24,4,171,24);
-    box(end,m.glass,right+1,82,24,1,171,depth-48);
-    for (const z of [23,depth/2,depth-25]) box(end,m.dark,right-.4,82,z,3,171,2.5);
-    for (const y of [82,199,250]) box(end,m.dark,right-.4,y,23,3,3,depth-46);
-    box(end,m.pale,right-4,80.5,18,8,2,depth-36);
-    for (let i=0;i<11;i++) {
-      rod(end,m.curtain,[right-4-(i%2)*1.5,7,15+i*3.2],[right-4-(i%2)*1.5,274,15+i*3.2],2.05);
-    }
-    const enclosure = new T.Group();
-    box(enclosure,m.paint,left,262,-4,right-left,116,4);
-    box(enclosure,m.paint,left,262,depth,right-left,116,4);
-    box(enclosure,m.paint,left-4,0,0,4,378,depth);
-    box(enclosure,m.paint,right,253,0,4,125,depth);
-    box(enclosure,m.paint,left,378,0,right-left,3,depth);
-    box(enclosure,m.stripe,left,0,0,1,7,depth);
-    const closed = bake(enclosure);
-    closed.visible=false;
-    closed.traverse(child => { child.castShadow=false; });
-    const sideWall=new T.Group();
-    if (!windowSide) box(sideWall,m.paint,right,0,0,4,262,depth);
-    const result={floor:bake(floor), end:bake(windowSide ? end : sideWall), back:bake(back), closed};
-    if (whole) {
-      const front=new T.Group();
-      box(front,m.paint,left,0,depth,right-left,262,4);
-      box(front,m.stripe,left,0,depth-1,right-left,7,1);
-      result.front=bake(front);
-    }
-    return result;
-  }
+  const roomShell=DormInterior.create({T,m:materials,material,box,rod,mesh,bake,hinge});
 
   function createFurniture() {
     const {base,small,bed} = makeStation();
@@ -704,9 +673,8 @@ const DormModel = (() => {
         box(g,materials.felt,-w*.12,h*.65,d*.5-.12,w*.24,h*.09,.12);
       }
     }
-    const contact = mesh(g,new T.PlaneGeometry(w,d),plain,0,.06,0);
+    const contact = mesh(g,new T.PlaneGeometry(w*1.33,d*1.36),plain,0,.06,0);
     contact.rotation.x=-Math.PI/2;
-    contact.castShadow=false;
     const edges = new T.EdgesGeometry(new T.BoxGeometry(w,h,d));
     const edge = new T.LineSegments(edges,new T.LineBasicMaterial({color:0x1f795a}));
     edge.position.y = h/2;
