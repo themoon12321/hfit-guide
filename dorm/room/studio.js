@@ -20,15 +20,18 @@
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
   if (!gl) {
     $('problem').hidden = false;
-    document.querySelectorAll('main button, #settings, #guide').forEach(button=>button.disabled=true);
+    document.querySelectorAll('main button, #settings, #guide, #selectOnMap').forEach(button=>button.disabled=true);
     return;
   }
   const renderer = new T.WebGLRenderer({canvas, context:gl, antialias:true, alpha:true});
+  renderer.localClippingEnabled=true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(34, 1, 1, 5500);
   const rulers = createRulers($('rulers'), camera);
   const controls = new T.OrbitControls(camera,canvas);
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const motionAllowed=()=>!reduceMotion.matches && typeof Element.prototype.animate==='function';
   // 这些拖动区域由 Pointer Events 接管。避免触屏把快速滑动识别为惯性滚动，吞掉下一次点击。
   for (const el of [canvas,$('partPins'),$('bedPins'),$('storagePins'),$('sheetGrip')]) {
     el.addEventListener('touchstart',e=>{if (e.cancelable) e.preventDefault();},{passive:false});
@@ -40,6 +43,7 @@
   const rotateTouch = controls.touches.ONE;
   controls.zoomToCursor = true;
   controls.enableDamping = false;
+  controls.dampingFactor=.24;
   controls.minDistance = 12;
   controls.maxDistance = 2300;
   controls.maxPolarAngle = Math.PI * .495;
@@ -51,6 +55,7 @@
   const presets = [
     { kind:'custom', name:'自定义', w:30, d:20, h:15, color:'#cc875c', surface:'desk' },
     { kind:'monitor', name:'显示器', w:60.5, d:20, h:45, color:'#303b41', surface:'desk' },
+    { kind:'lamp', name:'台灯', w:14, d:15, h:34, color:'#79978c', surface:'desk' },
     { kind:'box', name:'收纳箱', w:38, d:27, h:24, color:'#bf8255', surface:'upper' },
     { kind:'mat', name:'床垫', w:190, d:85, h:6, color:'#83a9b1', surface:'bed' },
     { kind:'rack', name:'置物架', w:50, d:38, h:150, color:'#566e68', surface:'side' }
@@ -133,6 +138,7 @@
     setTimeout(()=>URL.revokeObjectURL(target.href),60000);
   };
   const history = [];
+  let tour,planTimer;
   function save() {
     try {
       localStorage.setItem(storageKey,JSON.stringify(state));
@@ -142,6 +148,7 @@
     }
   }
   function remember(previous = JSON.stringify(state)) {
+    $('planResult').hidden=true;
     history.push(previous);
     if (history.length > 40) history.shift();
     $('undo').disabled = false;
@@ -175,7 +182,7 @@
       a.y < b.y+b.h-.001 && b.y < a.y+a.h-.001 &&
       a.z < b.z+b.d-.001 && b.z < a.z+a.d-.001;
   }
-  function checkItem(item) {
+  function checkItem(item,others=state.items) {
     const zone = zoneOf(item);
     const size = bounds(item);
     const errors = [];
@@ -192,7 +199,7 @@
     }
     const world=worldBounds(item);
     if (DormInterior.entryRisk(frame,world)) errors.push('可能挡住入户门开启（估算）');
-    for (const other of state.items) {
+    for (const other of others) {
       if (item.id !== other.id && overlap(world,worldBounds(other))) errors.push('与「'+other.name+'」重叠');
     }
     return [...new Set(errors)];
@@ -244,10 +251,13 @@
   scene.add(surfacePlane);
 
   function buildRoom() {
-    if (shell) for (const part of Object.values(shell)) model.disposeGroup(part);
-    shell=model.roomShell(-162,101+frame.side,157,layout.byKey[state.bed].window);
-    for (const part of Object.values(shell)) part.scale.x=handed();
-    scene.add(...Object.values(shell));
+    if (shell) {
+      model.disposeGroup(shell.back);
+      model.disposeGroup(shell.floor);
+      // 端墙几何由全屋持有，只释放裁切专用的材质。
+      for (const part of shell.end.children) part.material.dispose();
+      shell.end.removeFromParent();
+    }
     const signature=[frame.left,frame.right,frame.depth].join('/');
     if (room.userData.size!==signature) {
       if (roomShell) for (const part of Object.values(roomShell)) model.disposeGroup(part);
@@ -256,6 +266,11 @@
       furniture.bindDoors(roomShell);
       room.userData.size=signature;
     }
+    const windowSide=layout.byKey[state.bed].window;
+    shell=model.roomShell(-162,101+frame.side,157,windowSide);
+    shell.back.scale.x=shell.floor.scale.x=handed();
+    shell.end=DormInterior.bedside(roomShell,frame,windowSide,handed());
+    scene.add(...Object.values(shell));
   }
 
   const views = {
@@ -275,6 +290,8 @@
   if (Object.hasOwn(views,params.get('view'))) currentView=params.get('view');
   let viewRef = 'C01';
   let transition = null;
+  let previousTime=0;
+  let navigating=false;
   let framed=true;
   let pendingFrame = 0;
   if (photo==='C02' || photo==='C03') furniture.set(state.bed,'closet',true,false);
@@ -287,21 +304,29 @@
   function draw(time) {
     pendingFrame=0;
     if (transition) {
-      const amount = Math.min(1,(time-transition.time)/420);
-      const eased = 1-Math.pow(1-Math.max(0,amount),3);
-      camera.position.lerpVectors(transition.start,transition.end,eased);
-      if (transition.look) {
-        // 面向另一端时沿水平弧线转身，避免两条相反的视线在中点相消。
-        const {yaw,arc,pitch,endPitch}=transition.look;
-        const a=yaw+arc*eased,b=T.MathUtils.lerp(pitch,endPitch,eased);
-        controls.target.set(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b))
-          .multiplyScalar(.2).add(camera.position);
-      } else controls.target.lerpVectors(transition.from,transition.to,eased);
+      const t=transition;
+      const amount=T.MathUtils.clamp((time-t.time)/t.duration,0,1);
+      const eased=t.duration<300 ? 1-Math.pow(1-amount,3) : amount*amount*(3-2*amount);
+      // 视线沿最短圆弧转动，距离按比例变化，切到对面床位时相机不会穿过家具。
+      const a=t.yaw+t.arc*eased,b=T.MathUtils.lerp(t.pitch,t.endPitch,eased);
+      const radius=t.radius*Math.pow(t.ratio,eased);
+      const origin=t.turn ? camera.position : controls.target;
+      const moving=t.turn ? controls.target : camera.position;
+      origin.lerpVectors(t.turn ? t.start : t.from,t.turn ? t.end : t.to,eased);
+      moving.set(Math.cos(a)*Math.cos(b),Math.sin(b),Math.sin(a)*Math.cos(b)).multiplyScalar(radius).add(origin);
       setLens(T.MathUtils.lerp(transition.startFov,transition.fov,eased));
-      if (amount === 1) transition=null;
+      if (amount === 1) {
+        camera.position.copy(t.end);
+        controls.target.copy(t.to);
+        transition=null;
+      }
       else requestDraw();
       controls.update();
+    } else if (controls.enableDamping && !drag) {
+      controls.dampingFactor=1-Math.pow(.76,T.MathUtils.clamp(time-previousTime,8,40)/16.67);
+      if (!controls.update() && !navigating) stopInertia();
     }
+    previousTime=time;
     if (furniture.tick(time)) positionItems();
     const whole=fullRoom();
     // 概览和局部共用一台相机。按距离调整近平面，避免远处的门板与薄饰面闪烁。
@@ -413,6 +438,7 @@
     }
     const next=enter || fullRoom() ? 'station' : currentView;
     setView(next);
+    tour.advance('seat');
     if (matchMedia('(max-width:730px)').matches && window.scrollY) window.scrollTo(0,0);
   }
   const pins=[];
@@ -641,17 +667,34 @@
     camera.fov=fov;
     camera.updateProjectionMatrix();
   }
-  function moveCamera(target,end,animated=true,fov=camera.fov,turn=false) {
-    if (animated && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      transition={time:performance.now(), start:camera.position.clone(),end,from:controls.target.clone(),to:target,
-        startFov:camera.fov,fov};
-      if (turn) {
-        const start=controls.target.clone().sub(camera.position).normalize();
-        const finish=target.clone().sub(end).normalize();
-        const yaw=Math.atan2(start.z,start.x),delta=Math.atan2(finish.z,finish.x)-yaw;
-        transition.look={yaw,arc:Math.atan2(Math.sin(delta),Math.cos(delta)),
-          pitch:Math.asin(start.y),endPitch:Math.asin(finish.y)};
-      }
+  function alignTabs() {
+    const nav=$('views');
+    const active=nav.querySelector('[aria-pressed="true"]');
+    if (!active?.offsetWidth) return;
+    nav.style.setProperty('--tab-x',active.offsetLeft+'px');
+    nav.style.setProperty('--tab-w',active.offsetWidth+'px');
+  }
+  function stopInertia() {
+    if (!controls.enableDamping) return;
+    const eye=camera.position.clone(),center=controls.target.clone();
+    controls.enableDamping=false;
+    controls.update();
+    camera.position.copy(eye);
+    controls.target.copy(center);
+    controls.update();
+  }
+  function moveCamera(target,end,animated=true,fov=camera.fov,turn=false,duration=440) {
+    stopInertia();
+    if (animated && !reduceMotion.matches) {
+      const start=camera.position.clone(),from=controls.target.clone();
+      const v=start.clone().sub(from),u=end.clone().sub(target);
+      const radius=Math.max(v.length(),.01),ratio=u.length()/radius;
+      v.normalize(); u.normalize();
+      if (turn) {v.negate();u.negate();}
+      const yaw=Math.atan2(v.z,v.x),delta=Math.atan2(u.z,u.x)-yaw;
+      const arc=Math.atan2(Math.sin(delta),Math.cos(delta));
+      transition={time:performance.now(),start,end,from,to:target,startFov:camera.fov,fov,turn,
+        yaw,arc,radius,ratio,pitch:Math.asin(v.y),endPitch:Math.asin(u.y),duration};
     } else {
       transition=null;
       setLens(fov);
@@ -662,11 +705,13 @@
     requestDraw();
   }
   function setView(name, animated=true, measurement=null, fromList=false) {
+    stopInertia();
     framed=true;
     $('hoverLabel').hidden=true;
     clearTimeout(actionTimer);
     const wasInside = inRoom();
     const inside = inRoom(name);
+    if (animated && motionAllowed() && wasInside!==inside) crossfadeView();
     // 进出全屋时把当前眼位和目标先换到目标坐标系，使点击的床位从原位置靠近。
     if (animated && !wasInside && !inside && fullRoom()!==(name==='room')) {
       const p=pose(state.bed,'',true);
@@ -726,14 +771,39 @@
     $('measure').textContent=measurement ? measurement.label+' '+DormDimensions.format(measurement)+' cm' : view.note;
     const navView = inside ? 'room' : name==='ports' ? 'under' : name;
     for (const button of $('views').children) button.setAttribute('aria-pressed',String(button.dataset.view===navView));
+    alignTabs();
+    tour?.render();
     syncVisibility();
     moveCamera(target,end,animated && inside===wasInside,fov,inside);
     if (measuring && !fromList) refreshDimensions();
   }
   controls.addEventListener('change',()=>requestDraw());
-  controls.addEventListener('start',()=>{transition=null;framed=false;});
+  controls.addEventListener('start',()=>{
+    navigating=true;
+    transition=null;
+    framed=false;
+    controls.enableDamping=!inRoom() && !reduceMotion.matches && !drag;
+  });
+  controls.addEventListener('end',()=>{
+    navigating=false;
+    if (controls.enableDamping) requestDraw();
+  });
+  function crossfadeView() {
+    // 切换剖面和第一人称时，不能把镜头直线穿过墙体。用上一帧短暂过渡。
+    const still=document.createElement('canvas');
+    still.className='last-frame';
+    still.width=canvas.width;
+    still.height=canvas.height;
+    renderer.render(scene,camera);
+    still.getContext('2d').drawImage(canvas,0,0);
+    $('stage').querySelector('.last-frame')?.remove();
+    canvas.after(still);
+    const fade=still.animate([{opacity:1},{opacity:0}],{duration:210,easing:'ease-out'});
+    fade.onfinish=fade.oncancel=()=>still.remove();
+  }
   let initialSize=true;
   function resize() {
+    alignTabs();
     const w=canvas.clientWidth, h=canvas.clientHeight;
     if (!w || !h) return;
     const previousAspect=camera.aspect;
@@ -763,6 +833,7 @@
     if (e.target.dataset.view) {
       if (e.target.dataset.view==='room') showControls=true;
       setView(e.target.dataset.view);
+      tour.advance('view');
     }
   });
   $('homeView').onclick=()=>setView(currentView);
@@ -780,21 +851,22 @@
   $('lookEntry').onclick=()=>seeInterior('entry');
   $('lookBalcony').onclick=()=>seeInterior('balcony');
   function zoom(factor) {
+    stopInertia();
     framed=false;
-    transition=null;
+    const eye=(transition?.zoom ? transition.end : camera.position).clone();
+    const center=(transition?.zoom ? transition.to : controls.target).clone();
     if (inRoom()) {
-      const advance=camera.position.x>controls.target.x ? -35 : 35;
-      const x=T.MathUtils.clamp(controls.target.x+(factor<1 ? advance : -advance),frame.left+32,frame.right-32);
-      camera.position.x+=x-controls.target.x;
-      controls.target.x=x;
-      controls.update();
-      requestDraw();
-      return;
+      const advance=eye.x>center.x ? -35 : 35;
+      const x=T.MathUtils.clamp(center.x+(factor<1 ? advance : -advance),frame.left+32,frame.right-32);
+      eye.x+=x-center.x;
+      center.x=x;
+    } else {
+      eye.sub(center);
+      eye.setLength(T.MathUtils.clamp(eye.length()*factor,controls.minDistance,controls.maxDistance));
+      eye.add(center);
     }
-    const relative=camera.position.clone().sub(controls.target);
-    relative.setLength(T.MathUtils.clamp(relative.length()*factor,controls.minDistance,controls.maxDistance));
-    camera.position.copy(controls.target).add(relative);
-    controls.update();
+    moveCamera(center,eye,true,camera.fov,inRoom(),200);
+    if (transition) transition.zoom=transition.follow=true;
   }
   $('zoomIn').onclick=()=>zoom(.8);
   $('zoomOut').onclick=()=>zoom(1.25);
@@ -994,6 +1066,7 @@
   };
   $('undo').onclick=()=>{
     if (!history.length) return;
+    $('planResult').hidden=true;
     state=JSON.parse(history.pop());
     revealItem(selected());
     $('undo').disabled=!history.length;
@@ -1053,6 +1126,7 @@
     rebuildItem(item);
     reposition(item,placement);
     $('create').close();
+    tour.advance('place');
     if (!inspector.hidden) $('items').lastElementChild.scrollIntoView({block:'nearest',inline:'nearest'});
   };
   $('settings').onclick=()=>{
@@ -1178,17 +1252,38 @@
     if (!enabled && matchMedia('(max-width:730px)').matches) window.scrollTo(0,0);
     updateHint();
     syncActions();
+    if (enabled) tour?.advance('measure');
+    else tour?.render();
     requestDraw();
   }
   const inspector=$('inspector');
   function setPanel(open) {
     if (inspector.hidden===!open) return;
+    const caption=document.querySelector('.caption');
+    const before=caption.getBoundingClientRect().top;
+    const height=canvas.clientHeight;
     inspector.hidden=!open;
     $('panelToggle').setAttribute('aria-expanded',String(open));
     $('toggleControls').setAttribute('aria-pressed',String(!open && showControls && !measuring && !panMode));
     if (open) {
       document.querySelector('.sheet-body').scrollTop=0;
       $('items').querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    if (motionAllowed()) {
+      // 布局只变一次。用变换消化工具栏位移，避免逐帧重设 WebGL 缓冲区。
+      const delta=before-caption.getBoundingClientRect().top;
+      const easing={duration:240,easing:'cubic-bezier(.22,.78,.22,1)'};
+      caption.getAnimations().forEach(a=>a.cancel());
+      caption.animate([{transform:'translateY('+delta+'px)'},{transform:'translateY(0)'}],easing);
+      const after=canvas.clientHeight;
+      if (height>0 && after>0 && framed) {
+        const scale=Math.min(height,canvas.clientWidth)/Math.min(after,canvas.clientWidth);
+        for (const surface of [canvas,$('rulers')]) {
+          surface.getAnimations().forEach(a=>a.cancel());
+          surface.animate([{transform:'translateY('+((height-after)*.5)+'px) scale('+scale+')'},
+            {transform:'translateY(0) scale(1)'}],easing);
+        }
+      }
     }
     drawItems();
   }
@@ -1238,7 +1333,8 @@
     scene.traverseVisible(object=>{
       if (object.isMesh && object!==surfacePlane && !object.material.transparent) visible.push(object);
     });
-    return ray.intersectObjects(visible,false)[0];
+    return ray.intersectObjects(visible,false).find(hit=>hit.object.parent!==shell.end ||
+      (hit.point.z<=shell.end.userData.cutoff && hit.point.y<=262));
   }
   function focusPoint(target, distance) {
     if (inRoom()) return;
@@ -1316,6 +1412,7 @@
       if (!inspector.hidden) setPanel(false);
       else if (panMode) setPan(false);
       else if (measuring) toggleMeasurements(false);
+      else if (!$('tour').hidden) tour.close();
     }
   });
   function finishTap(event) {
@@ -1450,9 +1547,74 @@
   }
   canvas.addEventListener('pointercancel',cancelGesture,true);
   canvas.addEventListener('lostpointercapture',cancelGesture,true);
+
+  // 对外统一用面向床位时的左后角作原点，镜像床位在这里转换。只分享选定区域。
+  function planningContext(key) {
+    const zone=zones[key],bed=layout.byKey[state.bed];
+    const local=(name,b)=>{
+      const x=b.x-zone.x;
+      return {name,x:round(handed()<0 ? zone.w-x-b.w : x),z:round(b.z-zone.z),y:round(b.y-zone.y),
+        w:b.w,d:b.d,h:b.h};
+    };
+    const obstacles=[];
+    for (const [name,x,y,z,w,h,d] of model.blocks) {
+      const b={x,y,z,w,h,d};
+      if (overlap(zone,b)) obstacles.push(local(handed()<0 ? name.replace('右侧','左侧') : name,b));
+    }
+    const items=currentItems().filter(it=>it.surface===key).map(it=>local(it.name,bounds(it)));
+    return {bed,zone,items,obstacles,view:currentView,selected:selected()?.surface};
+  }
+  function validatePlan(key,proposals) {
+    const batch=proposals.map((p,i)=>{
+      const preset=presets.find(option=>option.kind!=='custom' && p.name.includes(option.name)) || presets[0];
+      return {...preset,...p,bed:state.bed,id:state.next+i,surface:key,turned:false,
+        x:handed()<0 ? round(zones[key].w-p.x-p.w) : p.x};
+    });
+    const all=state.items.concat(batch);
+    for (const item of batch) {
+      const errors=checkItem(item,all);
+      if (errors.length) return {error:'「'+item.name+'」'+errors[0]};
+    }
+    return {items:batch};
+  }
+  function applyPlan(batch) {
+    remember();
+    state.items.push(...batch);
+    state.next+=batch.length;
+    state.selected=batch[0].id;
+    if (measuring) toggleMeasurements(false);
+    setPanel(false);
+    setPan(false);
+    for (const item of batch) rebuildItem(item);
+    revealItem(selected());
+    syncEditor();
+    setView(zoneOf(selected()).view);
+    save();
+    $('planResult').querySelector('span').textContent='已放入 '+batch.length+' 件物品';
+    $('planResult').hidden=false;
+    clearTimeout(planTimer);
+    planTimer=setTimeout(()=>{$('planResult').hidden=true;},6500);
+  }
+  $('undoPlan').onclick=()=>$('undo').click();
+  const planning=createPlanning({context:planningContext,validate:validatePlan,apply:applyPlan});
+  function openPlan() {
+    $('help').close();
+    $('files').close();
+    tour.close();
+    planning.open();
+  }
+  for (const btn of document.querySelectorAll('[data-plan]')) {
+    btn.hidden=false;
+    btn.onclick=openPlan;
+  }
+  $('replayTour').addEventListener('click',()=>setPanel(false));
   surfacePlane.visible=false;
   restoreScene();
+  tour=createTour({openPlan,touch:touchDevice});
   resize();
+  $('views').classList.add('tab-ready');
+  if (params.get('guide')==='ai') openPlan();
+  if (params.get('guide')==='tour') $('replayTour').click();
   model.ready.then(()=>requestDraw());
   new ResizeObserver(resize).observe(canvas);
 })();

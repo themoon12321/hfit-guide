@@ -269,28 +269,30 @@ const DormInterior=(()=>{
         result.entry=makeEnd(frame,'entry');
         result.closed=ceiling(frame);
         result.closed.visible=false;
-      } else {
-        const wall=new T.Group();
-        // 单床位只表现床边墙段，两扇门统一在全屋模型中定位。
-        if (windowSide) {
-          box(wall,m.plaster,0,0,-4,18,262,4);
-          box(wall,m.plaster,depth-24,0,-4,24,262,4);
-          box(wall,m.daylight,18,0,-4,depth-42,262,2);
-          for(const z of [18,depth*.54,depth-27]) box(wall,m.aluminium,z,0,-2,3,262,3.1);
-          for(const y of [1,108,224]) box(wall,m.aluminium,18,y,-2,depth-42,4,4);
-          rod(wall,m.trim,[5,259,10],[depth-6,259,10],1.1);
-          curtain(wall,25,252);
-        } else box(wall,m.plaster,0,0,-4,depth,262,4);
-        result.end=bake(wall);
-        // 把局部墙面顶点转入床位坐标，便于之后按床位左右镜像。
-        for(const obj of result.end.children){
-          obj.geometry.rotateY(-Math.PI/2);
-          obj.geometry.translate(right,0,0);
-        }
       }
       return result;
     }
     return build;
   }
-  return {sources,openings,entryRisk,create};
+  // 单床位只引用全屋中同一面端墙的网格。以真实门洞为界，裁去另一排和上方区域。
+  function bedside(shell,frame,windowSide,hand) {
+    const T=THREE;
+    const source=windowSide ? shell.end : shell.entry;
+    const opening=openings(frame.depth)[windowSide ? 'balcony' : 'entry'];
+    const cutoff=Math.min(157,frame.depth/2+hand*opening.offset-opening.width/2+1);
+    const planes=[new T.Plane(new T.Vector3(0,0,-1),cutoff),new T.Plane(new T.Vector3(0,-1,0),262)];
+    const side=new T.Group();
+    side.userData.cutoff=cutoff;
+    side.position.set(hand*(101+frame.side),0,frame.depth/2);
+    side.rotation.y=-hand*Math.PI/2;
+    for (const part of source.children) {
+      if (!part.isMesh) continue;
+      const copy=part.clone();
+      copy.material=part.material.clone();
+      copy.material.clippingPlanes=planes;
+      side.add(copy);
+    }
+    return side;
+  }
+  return {sources,openings,entryRisk,create,bedside};
 })();

@@ -79,10 +79,11 @@ function createPartPins({layer,canvas,camera,furniture,toggle,seek,settle}) {
       if (!g || g.id!==e.pointerId) return;
       const dx=e.clientX-g.startX,dy=e.clientY-g.startY;
       if (!g.moved && Math.hypot(dx,dy)<5) return;
+      if (!g.moved) g.from=furniture.progress(g.bed,key);
       g.moved=true;
       const delta=key.startsWith('drawer') ? dy : key==='closet' ? Math.abs(dx)*(g.open ? -1 : 1) : dx*direction(key,g.hand);
       const range=Math.max(52,Math.min(110,canvas.clientWidth*.16));
-      g.progress=Math.min(1,Math.max(0,Number(g.open)+delta/range));
+      g.progress=Math.min(1,Math.max(0,g.from+delta/range));
       seek(g.bed,key,g.progress);
     };
     function end(e) {

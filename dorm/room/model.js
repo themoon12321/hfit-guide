@@ -95,6 +95,7 @@ const DormModel = (() => {
   const materials = {
     oak: new T.MeshStandardMaterial({ map: wood, roughness: .69 }),
     pale: new T.MeshStandardMaterial({ map: wood, color: 0xfffaf6, roughness: .72 }),
+    band: new T.MeshStandardMaterial({color:0xefe1d1,emissive:0x3c342c,roughness:.47}),
     plank: new T.MeshStandardMaterial({ map: planks, roughness:.85 }),
     floor: material(0xbdbab6), trim: material(0xeeede5, .45, .15),
     frame: material(0xeeeae0, .45, .13), sage: material(0x818b84, .56),
@@ -103,7 +104,8 @@ const DormModel = (() => {
     socket: material(0x8d999f, .48, .18),
     inset: material(0x56666a), stripe: material(0x525b60),
     metal: material(0xb1b9b8, .36, .48), dark: material(0x303c3d),
-    light: material(0xeef1ea), felt: material(0x344a4e)
+    light: material(0xeef1ea), felt: material(0x344a4e),
+    diffuser:new T.MeshStandardMaterial({color:0xfff5d8,emissive:0xa28752,roughness:.68})
   };
   const ready=Promise.allSettled(pending);
   // 银色拉手在柜下也会接到窗户的反光。只给五金使用小尺寸环境贴图。
@@ -567,8 +569,39 @@ const DormModel = (() => {
     }
     geometry.setAttribute('color',new T.BufferAttribute(color,3));
   }
+
+  // 窄边单独使用浅色封边材质。原本把板面 UV 拉到侧面，整条桌沿只读到一行深色木纹。
+  function separateBand(mat,geometry,append) {
+    const size=geometry.boundingBox.getSize(new T.Vector3());
+    const thin=['x','y','z'].sort((a,b)=>size[a]-size[b])[0];
+    if (size[thin]<.6 || size[thin]>3) return false;
+    const {normal,color}=geometry.attributes;
+    const axis='xyz'.indexOf(thin);
+    const panels=[],edges=[];
+    for (let i=0;i<normal.count;i+=3) {
+      const tilt=Math.abs(normal.array[3*i+axis])+Math.abs(normal.array[3*i+3+axis])+Math.abs(normal.array[3*i+6+axis]);
+      if (tilt<1.5) {
+        edges.push(i,i+1,i+2);
+        for(let k=i;k<i+3;k++) {
+          const v=.84+.16*color.getX(k);
+          color.setXYZ(k,v,v,v);
+        }
+      } else panels.push(i,i+1,i+2);
+    }
+    if (!edges.length || !panels.length) return false;
+    for (const [part,indices] of [[mat,panels],[materials.band,edges]]) {
+      geometry.setIndex(indices);
+      append(part,geometry.toNonIndexed());
+    }
+    geometry.dispose();
+    return true;
+  }
   function bake(root) {
     const batches = new Map();
+    function append(mat,g) {
+      if (!batches.has(mat)) batches.set(mat,[]);
+      batches.get(mat).push(g);
+    }
     root.updateMatrixWorld(true);
     const solids=[];
     root.traverse(child => {
@@ -587,8 +620,13 @@ const DormModel = (() => {
       }
       geometry.applyMatrix4(child.matrixWorld);
       shadeFaces(child,geometry,solids);
-      if (!batches.has(child.material)) batches.set(child.material,[]);
-      batches.get(child.material).push(geometry.index ? geometry.toNonIndexed() : geometry);
+      const mat=child.material;
+      const faces=geometry.index ? geometry.toNonIndexed() : geometry;
+      if (mat===materials.oak || mat===materials.pale) {
+        faces.computeBoundingBox();
+        if (separateBand(mat,faces,append)) return;
+      }
+      append(mat,faces);
     });
     const result = new T.Group();
     for (const [mat, list] of batches) {
@@ -655,7 +693,25 @@ const DormModel = (() => {
     const body = material(item.color,.58);
     const {w,d,h} = item;
     const x = -w/2, z = -d/2;
-    if (item.kind === 'monitor') {
+    if (item.kind==='lamp') {
+      // 台灯以底座外廓为占地范围，灯罩、支臂和转轴保持在用户指定的包围盒内。
+      const disc=(mat,y,top,bottom,height,z=0)=>{
+        const part=mesh(g,new T.CylinderGeometry(top,bottom,1,36),mat,0,y,z);
+        part.scale.set(w/2,height,d/2);
+      };
+      const r=Math.min(w,d,h)*.047;
+      disc(materials.felt,h*.012,.91,.87,h*.024);
+      disc(body,h*.042,.91,1,h*.054);
+      disc(materials.light,h*.073,.89,.91,h*.012);
+      const elbow=[0,h*.69,-d*.31],neck=[0,h*.90,d*.015];
+      rod(g,body,[0,h*.068,-d*.31],elbow,r);
+      rod(g,body,elbow,neck,r*.92);
+      rod(g,materials.chrome,[-r*1.55,elbow[1],elbow[2]],[r*1.55,elbow[1],elbow[2]],r*1.6);
+      disc(body,h*.955,.35,.78,h*.09,d*.09);
+      disc(body,h*.897,.78,.78,h*.026,d*.09);
+      disc(materials.diffuser,h*.878,.7,.69,h*.012,d*.09);
+      disc(materials.metal,h*.086,.09,.09,h*.017,d*.25);
+    } else if (item.kind === 'monitor') {
       const panel = h*.77;
       box(g,body,x,h-panel,z+d*.25,w,panel,d*.17,Math.min(1.3,d*.05));
       const screen = material(0x254750,.35);

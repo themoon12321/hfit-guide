@@ -8,6 +8,7 @@
   <title>寝室试摆 · 合肥理工学院指南</title>
   <link rel="icon" href="../../favicon.svg">
   <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="guide.css">
   <script defer src="vendor/three-0.170.0.min.js"></script>
   <script defer src="lighting.js"></script>
   <script defer src="interior.js"></script>
@@ -17,6 +18,8 @@
   <script defer src="furniture.js"></script>
   <script defer src="controls.js"></script>
   <script defer src="rulers.js"></script>
+  <script defer src="guide.js"></script>
+  <script defer src="planning.js"></script>
   <script defer src="studio.js"></script>
 </head>
 <body>
@@ -26,9 +29,9 @@
       <button id="selectOnMap" title="全屋选床"><span id="bedName">选床</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
     </div>
     <div class="head-tools">
-      <button id="guide">操作</button>
+      <button id="guide">指南</button>
       <button id="settings">设置</button>
-      <button id="download" aria-label="下载模型">下载<span>模型</span></button>
+      <button id="download" aria-label="AI 布置与下载模型">AI · 下载</button>
     </div>
   </header>
   <main>
@@ -43,6 +46,15 @@
         <button data-view="side">床侧</button>
         <button data-view="room">全屋</button>
       </nav>
+      <section id="tour" hidden aria-label="操作引导">
+        <div class="progress-ring" aria-hidden="true"><span id="tourStep"></span></div>
+        <div class="tour-copy" aria-live="polite">
+          <strong id="tourTitle"></strong>
+          <span id="tourNote"></span>
+        </div>
+        <button id="tourNext">下一步</button>
+        <button id="tourClose" aria-label="跳过引导，可从指南再次打开" title="跳过引导"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </section>
       <div id="stage">
         <canvas id="scene" tabindex="0" aria-label="拖动空白处旋转，按住 Shift 拖动或双指平移，双击聚焦，滚轮或双指缩放"></canvas>
         <canvas id="rulers" aria-hidden="true"></canvas>
@@ -66,6 +78,7 @@
           <button id="lookBalcony">阳台门</button>
         </div>
         <div id="conflict" hidden></div>
+        <div id="planResult" role="status" hidden><span></span><button id="undoPlan">撤销</button></div>
         <div class="view-hint" id="hint"></div>
       </div>
       <div class="caption">
@@ -110,7 +123,9 @@
     </aside>
   </main>
   <dialog id="help">
-    <div class="section-head"><h2>怎么操作</h2><button data-close>关闭</button></div>
+    <div class="section-head"><h2>试摆指南</h2><button data-close>关闭</button></div>
+    <div class="guide-links"><button id="replayTour">再看操作引导</button><button data-plan>跟 AI 布置床位 ↗</button></div>
+    <details class="help-details"><summary>查看全部操作</summary>
     <dl class="instructions">
       <dt>看房间两端</dt><dd>在「全屋」点入户门或阳台门，拖动画面转头，点门上的开关试开合。＋ / − 沿过道移动。门窗尺寸与开启方向依据实拍推算，门外空间未建模。</dd>
       <dt>选择床位</dt><dd>点顶部床号或「全屋」，再点模型上的床位。床号按门口面向窗户示意。各床独立保存，同排共用楼梯抽屉，四床共用过道。</dd>
@@ -122,15 +137,54 @@
       <dt>对照实拍</dt><dd>在「衣柜」切换柜门和柜内，在「床铺」从床尾看板面。点「实拍」查看对应照片。</dd>
       <dt>试摆</dt><dd>直接拖动物品，或用左右、前后滑杆微调。红框提示碰撞或超出可用范围。</dd>
       <dt>看尺寸</dt><dd>点「尺寸」看当前部件的标尺，点数值聚焦。「全部尺寸」会增加细节，过密的标注会自动避让。完整数据在「尺寸表」。</dd>
-    </dl>
+    </dl></details>
   </dialog>
   <dialog id="files">
-    <div class="section-head"><h2>下载模型</h2><button data-close>关闭</button></div>
-    <p class="small">要让 AI 帮忙布置，先把包里的尺寸 JSON 和说明交给它。支持 3D 的软件可以直接打开 GLB。</p>
+    <div class="section-head"><h2>AI 布置与下载</h2><button data-close>关闭</button></div>
+    <button class="file plan-entry" data-plan hidden>
+      <strong>第一次用 AI 布置寝室？ <span aria-hidden="true">↗</span></strong>
+      <span>带上床位尺寸去提问，再把方案放回 3D 里试试。</span>
+    </button>
+    <p class="small">模型包里的 dimensions.json 可以交给 AI。支持 3D 的软件可直接打开 GLB。</p>
     <a class="file" href="files/hfit-dorm-kit.zip" download><strong>模型与尺寸包 · ZIP</strong><span>单床位和四人间 GLB、实测数据、使用说明</span></a>
     <a class="file" href="files/hfit-station.glb" download><strong>单床位 · GLB</strong><span>空床架、书桌、衣柜和楼梯，单位为米</span></a>
     <button class="file" id="exportLayout" hidden><strong>我的摆放方案 · JSON</strong><span>四个床位和公共区域的物品、位置与冲突，单位为厘米</span></button>
     <p class="small">模型包采用默认尺寸，柜门和抽屉是独立部件。床号和四人间布局为示意，墙窗、过道和部分家具细节仍待实测。</p>
+  </dialog>
+  <dialog id="planning" aria-labelledby="planningTitle">
+    <div class="section-head"><h2 id="planningTitle">跟 AI 布置床位</h2><button data-close>关闭</button></div>
+    <ol class="plan-steps" aria-label="布置步骤"><li>选任务</li><li>给 AI</li><li>试方案</li></ol>
+    <section id="planChoose">
+      <label for="planSurface">想布置哪里？<span id="planBed"></span></label>
+      <select id="planSurface"></select>
+      <p id="planSummary"></p>
+      <label for="planGoal">想解决什么问题？</label>
+      <textarea id="planGoal" rows="3" maxlength="320"></textarea>
+      <p class="small">可以改成自己的需求，写上物品外尺寸。现有物品会留在原位。</p>
+      <button id="buildQuestion" class="primary">生成我的提问 →</button>
+      <div class="plan-return"><button id="planExample">先试试本地示例</button><button id="alreadyAsked">已有回复，去粘贴</button></div>
+    </section>
+    <section id="planSend" hidden>
+      <h3>把问题和尺寸一起发给你的 AI</h3>
+      <p class="small">复制到你常用的 AI 对话框，也可以上传下方的 TXT。网站不会自动发送数据。</p>
+      <textarea id="planQuestion" readonly rows="6" aria-label="含当前区域数据的提问"></textarea>
+      <div class="guide-links"><button id="copyQuestion">复制完整提问</button><button id="saveQuestion">下载 TXT</button></div>
+      <p class="plan-feedback" id="copyStatus" role="status"></p>
+      <button class="primary" id="planReceived">拿到回复，回来试摆 →</button>
+      <button class="text-action" id="planRevise">修改需求</button>
+    </section>
+    <section id="planTry" hidden>
+      <h3 id="planTryTitle">粘贴 AI 的回复</h3>
+      <p class="small" id="planExplain"></p>
+      <div id="planSketch" hidden>
+        <svg id="footprint" viewBox="0 0 320 150" role="img" aria-label="摆放俯视图"></svg>
+        <div><span>已有物品</span><span>准备放入</span></div>
+      </div>
+      <textarea id="planReply" rows="5" placeholder="在这里粘贴回复…" maxlength="16000" spellcheck="false" aria-label="AI 方案 JSON"></textarea>
+      <div id="planCheck" role="status" aria-live="polite"></div>
+      <button id="applyPlan" class="primary" disabled>放进 3D 看看</button>
+      <div class="plan-return"><button id="planBack">上一步</button><button id="tryExample">试试本地示例</button></div>
+    </section>
   </dialog>
   <dialog id="create">
     <form id="newItem">

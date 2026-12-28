@@ -79,7 +79,7 @@ function createDormFurniture(scene,redraw) {
         apply(obj,end);
       } else {
         const from=position(obj);
-        moving.set(obj,{from,end,start:performance.now(),duration:Math.max(110,Math.abs(end-from)*(obj.userData.travel ? 310 : 375))});
+        moving.set(obj,{from,end,start:performance.now(),duration:Math.max(125,Math.sqrt(Math.abs(end-from))*(obj.userData.travel ? 320 : 390))});
       }
     }
     redraw();
@@ -90,6 +90,10 @@ function createDormFurniture(scene,redraw) {
       apply(obj,t);
     }
     redraw();
+  }
+  function progress(bed,name) {
+    const objects=members(bed,name);
+    return objects.reduce((sum,obj)=>sum+position(obj),0)/objects.length;
   }
   // 锚点用门扇或抽屉的局部坐标，沿动画轨迹投影，镜像床位同样适用。
   function anchor(bed,key,point) {
@@ -118,5 +122,5 @@ function createDormFurniture(scene,redraw) {
   function slide(bed,surface) {
     return layout.isDrawer(surface) ? parts.get(bed)[surface].position.z : 0;
   }
-  return {show,showPlates,isOpen,set,tick,slide,anchor,seek,bindDoors,settled:()=>moving.size===0};
+  return {show,showPlates,isOpen,set,tick,slide,anchor,seek,progress,bindDoors,settled:()=>moving.size===0};
 }

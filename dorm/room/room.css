@@ -40,11 +40,19 @@ main { flex:1; min-height:0; display:flex; flex-direction:column; }
 #views { display:flex; align-self:center; margin:13px auto 0; max-width:calc(100% - 16px); background:#11141899; border:1px solid #ffffff14; border-radius:16px; padding:4px; }
 #views button { font-size:13px; color:#c7cbd2; border-radius:11px; padding-inline:clamp(12px,1.5vw,24px); white-space:nowrap; }
 #views [aria-pressed="true"], .presets [aria-pressed="true"] { background:#36483f; box-shadow:inset 0 0 0 1px #b7ffd418; color:#bef5d4; }
+#views { position:relative; isolation:isolate; }
+#views::before {
+  content:''; position:absolute; left:0; top:4px; bottom:4px; width:var(--tab-w,0px);
+  transform:translateX(var(--tab-x,0px)); z-index:-1; border-radius:11px; background:#36483f;
+  box-shadow:inset 0 0 0 1px #b7ffd418;
+}
+#views.tab-ready [aria-pressed="true"] { background:transparent; box-shadow:none; }
 #stage { position:relative; flex:1; min-height:0; overflow:hidden; }
 #scene { width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
 #scene:active { cursor:grabbing; }
 #scene.panning { cursor:move; }
 #scene:focus-visible { outline-offset:-3px; }
+.last-frame { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .scene-tools, #roomNote, #detailView, .view-hint {
   position:absolute; display:flex; align-items:center; background:#15191ecf; border:1px solid #ffffff1c;
   box-shadow:0 3px 14px #0001; color:#d5d9e0; border-radius:15px; backdrop-filter:blur(16px);
@@ -63,7 +71,7 @@ main { flex:1; min-height:0; display:flex; flex-direction:column; }
 #inside { color:#b3f6ce; background:#84e8ab1a; }
 #conflict { position:absolute; top:14px; left:50%; transform:translateX(-50%); max-width:70%; padding:8px 12px; border-radius:10px; color:#ffccb7; background:#421f18ee; font-size:13px; pointer-events:none; }
 #problem { position:absolute; inset:35% 15%; line-height:1.6; }
-.caption { flex:none; background:#131518; border-top:1px solid #ffffff12; padding:12px clamp(14px,2.5vw,44px) calc(12px + env(safe-area-inset-bottom)); }
+.caption { flex:none; position:relative; z-index:1; background:#131518; border-top:1px solid #ffffff12; padding:12px clamp(14px,2.5vw,44px) calc(12px + env(safe-area-inset-bottom)); }
 .current-view { min-width:0; gap:12px; }
 .current-view strong { font-size:15px; white-space:nowrap; }
 #measure { color:#adb2bc; font-size:13px; line-height:1.35; }
@@ -186,6 +194,8 @@ dialog .primary { margin-top: 16px; }
   #detailView:hover, #selectOnMap:hover { border-color:#99ddbb66; }
 }
 @media (prefers-reduced-motion:no-preference) {
+  #views.tab-ready::before { transition:transform 260ms cubic-bezier(.22,.8,.22,1); }
+  #partPins svg { transition:transform 220ms cubic-bezier(.23,1,.32,1); }
   button, .disc { transition:background-color .16s ease, color .15s ease, transform .14s cubic-bezier(.23,1,.32,1); }
   #partPins button { transition:opacity .16s ease; }
   #partPins .disc, #storagePins .disc { animation:enter .2s cubic-bezier(.23,1,.32,1); }
@@ -212,6 +222,7 @@ dialog .primary { margin-top: 16px; }
   #items .item { max-width:230px; }
 }
 @media (max-width:730px) {
+  #views::before { top:2px; bottom:2px; }
   .mast { padding:calc(4px + env(safe-area-inset-top)) 9px 4px; gap:3px; min-height:52px; }
   h1 { font-size:16px; }
   .identity { gap:4px; }
@@ -243,6 +254,7 @@ dialog .primary { margin-top: 16px; }
   #photoLink svg { display:none; }
 }
 @media (max-height:520px) {
+  #views::before { top:2px; bottom:2px; }
   .mast { min-height:41px; padding-block:0; }
   .head-tools button,.back,#selectOnMap { min-height:36px; height:36px; }
   #views { margin-top:4px; padding:2px; }

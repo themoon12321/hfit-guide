@@ -1,0 +1,84 @@
+#tour {
+  width:min(500px,calc(100% - 24px)); align-self:center; flex:none; display:flex; align-items:center;
+  gap:12px; padding:9px 6px 9px 14px; margin:10px 0 0; color:#eff9f3;
+  background:linear-gradient(110deg,#20342d,#1a2422 76%);
+  border:1px solid #a2e7b936; border-radius:17px; box-shadow:0 4px 16px #0c10151a;
+}
+.progress-ring {
+  display:grid; place-items:center; flex:none; width:39px; height:39px; border-radius:50%;
+  background:conic-gradient(var(--accent) var(--progress),#ffffff19 var(--progress));
+}
+.progress-ring span {
+  display:grid; place-items:center; width:calc(100% - 4px); height:calc(100% - 4px);
+  border-radius:50%; background:#1c3027; color:#ccf9db; font-size:11px; font-weight:650;
+  font-variant-numeric:tabular-nums;
+}
+.tour-copy { display:grid; flex:1; gap:2px; line-height:1.45; }
+#tourNote { color:#bed2c8; font-size:12px; }
+#tourNext { background:var(--accent); color:#10261b; padding-inline:14px; font-size:13px; min-height:40px; border-radius:12px; }
+#tourClose { color:#c5d5cd; padding-inline:9px; min-height:42px; display:grid; place-items:center; }
+.tour-focus:not(#bedPins), #bedPins.tour-focus button { box-shadow:0 0 0 1.5px #a4fac8,0 0 0 5px #79e7a416; }
+.viewer:has(#tour:not([hidden])) .view-hint { display:none; }
+.guide-links,.plan-return { display:flex; gap:9px; margin-top:13px; }
+.guide-links button { flex:1; min-height:45px; padding:6px 9px; color:#c3f4d6; border:1px solid #3b5548; background:#192821; font-size:13px; }
+.help-details { margin-top:14px; border-top:1px solid var(--rule); }
+.help-details summary { padding:15px 0 4px; cursor:pointer; font-weight:600; }
+.plan-entry { background:linear-gradient(120deg,#1b3329,#1c2825); border-color:#436851; }
+.plan-entry strong span { float:right; color:var(--accent); font-size:16px; }
+#planning { width:min(95vw,490px); }
+#planning h3 { font-size:16px; margin:0; }
+.plan-steps { display:flex; list-style:none; gap:5px; padding:0; margin:10px 0 20px; counter-reset:phase; }
+.plan-steps li { flex:1; font-size:12px; color:var(--muted); padding-bottom:9px; border-bottom:2px solid #34393d; }
+.plan-steps li::before { counter-increment:phase; content:counter(phase)' '; font-weight:650; }
+.plan-steps li[aria-current] { color:var(--accent); border-color:var(--accent); }
+#planning label { display:block; font-weight:600; margin:14px 0 6px; }
+#planBed { float:right; font-size:12px; font-weight:400; color:var(--accent); }
+#planning select,#planning textarea {
+  display:block; width:100%; background:#1b1d22; border:1px solid #363941; border-radius:11px;
+  color:var(--ink); font:inherit; line-height:1.6; padding:10px 12px; margin-top:10px;
+}
+#planning textarea { resize:vertical; max-height:31dvh; }
+#planning #planQuestion,#planning #planReply { font-size:13px; overflow-wrap:anywhere; }
+#planning p { margin:7px 0 0; color:var(--muted); font-size:13px; line-height:1.6; }
+#planning #planSummary { color:#aed9bd; font-size:12px; }
+#copyQuestion { color:#15281d; background:var(--accent); }
+#planning #planReceived { border:1px solid #465352; background:transparent; color:var(--ink); }
+#planning .text-action { width:100%; color:var(--muted); margin-top:6px; font-weight:500; font-size:13px; }
+#planning .plan-feedback,#planCheck { color:#a7efc5; line-height:1.7; font-size:13px; }
+#planCheck { margin-top:10px; white-space:pre-line; }
+#planCheck[data-invalid="true"] { color:#ffc5ac; }
+#planSketch { margin-top:12px; padding:9px 9px 12px; background:#171b20; border-radius:12px; }
+#footprint { width:100%; height:auto; max-height:175px; fill:none; stroke:none; display:block; }
+#footprint text { font-size:11px; font-weight:550; text-anchor:middle; }
+#planSketch div { display:flex; justify-content:center; gap:16px; color:#cad1cd; margin-top:8px; font-size:12px; }
+#planSketch span::before { content:""; display:inline-block; width:9px; height:9px; margin-right:5px; background:#66777f; border-radius:3px; }
+#planSketch span:last-child::before { background:var(--accent); }
+.plan-return { justify-content:space-between; margin-top:4px; }
+.plan-return button { color:var(--muted); font-size:13px; }
+#planResult { position:absolute; bottom:17px; left:50%; transform:translateX(-50%); background:#16221fee; color:#d7ffe4; border:1px solid #446e5b; border-radius:15px; padding:2px 7px 2px 15px; font-size:13px; white-space:nowrap; }
+#undoPlan { color:var(--accent); font-size:13px; }
+@media (max-width:730px) {
+  #tour { gap:7px; width:calc(100% - 16px); margin-top:7px; border-radius:14px; padding:7px 1px 7px 9px; }
+  #tourTitle { font-size:13px; }
+  #tourNext { padding-inline:10px; font-size:12px; }
+  .progress-ring { width:34px; height:34px; }
+  #planning textarea,#planning select,#planning #planReply { font-size:16px; }
+  #planResult { bottom:64px; }
+}
+@media (max-width:370px) {
+  #tour { gap:5px; }
+  #tourNote { font-size:11px; }
+  #tourClose { padding-inline:7px; }
+  #selectOnMap { font-size:11px; }
+  #tourNext { padding-inline:8px; }
+}
+@media (max-height:620px) {
+  #tour { padding-block:2px; margin-top:4px; }
+  #tourTitle { display:none; }
+  #tourNote { font-size:12px; }
+  main:has(.inspector:not([hidden])) #tour { display:none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #tour:not([hidden]), #planning section:not([hidden]) { animation:enter 210ms cubic-bezier(.23,1,.32,1); }
+  .tour-focus { transition:box-shadow .2s ease; }
+}
