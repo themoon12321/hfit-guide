@@ -103,6 +103,7 @@ const DormModel = (() => {
     chrome: material(0xe0e5eb, .22, .64), grip: material(0xe9edf0, .36, .1),
     socket: material(0x8d999f, .48, .18),
     inset: material(0x56666a), stripe: material(0x525b60),
+    stairTrim: material(0x949da1, .39, .42), stairGroove: material(0x838c90, .48, .38),
     metal: material(0xb1b9b8, .36, .48), dark: material(0x303c3d),
     light: material(0xeef1ea), felt: material(0x344a4e),
     diffuser:new T.MeshStandardMaterial({color:0xfff5d8,emissive:0xa28752,roughness:.68})
@@ -514,9 +515,9 @@ const DormModel = (() => {
         drawer.userData={part:key,travel:drawerTravel};
         drawers.add(drawer);
       }
-      box(stairs,m.stripe,edge-60,y+h-1.6,d-2.7,60,1.6,4.15,.15);
+      box(stairs,m.stairTrim,edge-60,y+h-1.6,d-2.7,60,1.6,4.15,.15);
       box(stairs,m.metal,edge-60,y+h-1.44,d+1.45,60,.24,.07);
-      for (const offset of [-2.1,-1.35,-.6,.15,.9]) box(stairs,m.inset,edge-60,y+h,d+offset,60,.05,.14);
+      for (const offset of [-2.1,-1.35,-.6,.15,.9]) box(stairs,m.stairGroove,edge-60,y+h,d+offset,60,.05,.14);
       y+=h;
     }
     // 两侧挡板止于床面以下，床位本身已有楼梯侧立柱。

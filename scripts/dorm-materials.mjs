@@ -36,8 +36,25 @@ function atlas(width,height) {
       }
     }
   }
+  // 在每块板的 UV 范围内单独估算缓慢变化的照明，不能把相邻板件的颜色模糊进来。
+  // U 沿木纹，采样范围可以更宽。V 需要跟上靠近边缘的亮度过渡。
+  async function deLight(x,y,w,h,base) {
+    const raw={width:w,height:h,channels:3};
+    const panel=await sharp(data,{raw:{width,height,channels:3}})
+      .extract({left:x,top:y,width:w,height:h}).raw().toBuffer();
+    const grid={width:Math.round(w/56),height:Math.round(h/32),channels:3};
+    const coarse=await sharp(panel,{raw}).resize(grid.width,grid.height,{fit:'fill'}).blur(.85).raw().toBuffer();
+    const light=await sharp(coarse,{raw:grid}).resize(w,h,{fit:'fill',kernel:'cubic'}).raw().toBuffer();
+    // 只校正大范围色偏与明暗，保留局部木纹相对周围的对比和少量自然色差。
+    for (let j=0;j<h;j++) for (let i=0;i<w*3;i++) {
+      const k=j*w*3+i;
+      const gain=Math.max(.85,Math.min(1.6,base[i%3]/Math.max(light[k],1)));
+      const value=panel[k]*mix(1,gain,.94);
+      data[((y+j)*width+x)*3+i]=Math.min(255,Math.round(value));
+    }
+  }
   const save = name => sharp(data,{raw:{width,height,channels:3}}).webp({quality:90,effort:5}).toFile(dir+'/'+name+'.webp');
-  return {tile,save};
+  return {tile,deLight,save};
 }
 
 // B01，从墙侧往过道逐条定位。第 2、8 条比相邻的窄，靠近楼梯的末端有局部遮挡。
@@ -61,18 +78,21 @@ await slats.save('bed');
 
 // C01 下门、上门，B01 床头，C03 柜背。U 统一顺木纹，V 横跨木纹。
 const boards=atlas(1536,1792);
-function panel(id,x,y,w,h,[a,b,c,d],ratio,gain) {
+async function panel(id,x,y,w,h,[a,b,c,d],ratio,gain,base) {
   boards.tile(id,x,y,w,h,(u,v)=>{
     const t=u/(ratio+(1-ratio)*u);
     return a.map((val,i)=>mix(mix(val,b[i],t),mix(d[i],c[i],t),v));
   },gain);
+  await boards.deLight(x,y,w,h,base);
 }
-panel('C01',0,0,1536,448,[[1200,2905],[1230,1296],[1887,1299],[1735,2922]],.81,
-  u=>[1.06+.14*u,1.065+.14*u,1.05+.14*u]);
-panel('C01',0,448,640,448,[[1236,1227],[1195,207],[1980,192],[1892,1224]],.86,
-  u=>[1.19+.11*u,1.22+.11*u,1.21+.11*u]);
-panel('B01',640,448,896,448,[[906,351],[1782,388],[1706,728],[879,699]],1,
-  ()=>[1.31,1.36,1.4]);
-panel('C03',0,896,1536,896,[[605,737],[1776,757],[1688,2248],[647,2223]],1,
-  ()=>[1.17,1.19,1.19]);
+// 以各自不受阴影影响的板面中间色为基准。C01 的上下门本来是同一种饰面。
+const doorBase=[201,186,175];
+await panel('C01',0,0,1536,448,[[1200,2905],[1230,1296],[1887,1299],[1735,2922]],.81,
+  u=>[1.06+.14*u,1.065+.14*u,1.05+.14*u],doorBase);
+await panel('C01',0,448,640,448,[[1236,1227],[1195,207],[1980,192],[1892,1224]],.86,
+  u=>[1.19+.11*u,1.22+.11*u,1.21+.11*u],doorBase);
+await panel('B01',640,448,896,448,[[906,351],[1782,388],[1706,728],[879,699]],1,
+  ()=>[1.31,1.36,1.4],[185,172,153]);
+await panel('C03',0,896,1536,896,[[605,737],[1776,757],[1688,2248],[647,2223]],1,
+  ()=>[1.17,1.19,1.19],[205,195,182]);
 await boards.save('veneer');
