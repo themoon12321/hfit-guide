@@ -1,7 +1,7 @@
 /* 将当前床位的一个摆放面交给用户自己的 AI。只接受尺寸、名称和坐标，整组通过本地检查后才允许新增。 */
 function createPlanning({context,validate,apply}) {
   const $=id=>document.getElementById(id);
-  const dialog=$('planning'), place=$('planSurface'), goal=$('planGoal');
+  const area=$('planning'), place=$('planSurface'), goal=$('planGoal');
   const question=$('planQuestion'), reply=$('planReply'), feedback=$('planCheck');
   const tasks={
     desk:['桌上还能放一盏底座 14 × 15 cm、高 34 cm 的台灯吗？我想在前面留出写字的位置。','台灯',14,15,34],
@@ -13,7 +13,6 @@ function createPlanning({context,validate,apply}) {
     smallLower:['帮我在下层放一个 24 × 33 × 15 cm 的鞋盒，避开铰链。','鞋盒',24,33,15],
     side:['我想在床侧放一辆 18 × 40 × 75 cm 的窄推车，留出拿东西的空间。','窄推车',18,40,75]
   };
-  const pages=['planChoose','planSend','planTry'];
   let sample=false,showingPreview=false;
   const drafts=new Map();
   function preview(next) {
@@ -60,15 +59,6 @@ function createPlanning({context,validate,apply}) {
     $('planTryTitle').textContent=editing ? '粘贴 AI 的回复' : sample ? '本地示例 · 看看怎么摆' : '看看 AI 的摆放方案';
     if (editing) $('planExplain').textContent='可以直接粘贴含 JSON 的整段回复。只会新增物品，可以整组撤销。';
   }
-  function page(index) {
-    pages.forEach((id,i)=>{$(id).hidden=i!==index;});
-    dialog.querySelectorAll('li').forEach((li,i)=>{
-      if (i===index) li.setAttribute('aria-current','step');
-      else li.removeAttribute('aria-current');
-    });
-    dialog.scrollTop=0;
-    if (dialog.open) dialog.querySelector('[data-close]').focus({preventScroll:true});
-  }
   function setTask() {
     const {bed,zone,items}=context(place.value);
     $('planBed').textContent=bed.number+' 号床';
@@ -76,19 +66,26 @@ function createPlanning({context,validate,apply}) {
     goal.value=drafts.get(place.value) ?? tasks[place.value][0];
     reply.value='';
     showReply(true);
+    feedback.textContent='';
+    question.hidden=true;
+    $('applyPlan').disabled=true;
     $('copyStatus').textContent='';
     sample=false;
   }
   for (const key of Object.keys(tasks)) place.add(new Option(context(key).zone.name,key));
   place.onchange=setTask;
-  goal.oninput=()=>drafts.set(place.value,goal.value);
-  function open() {
+  goal.oninput=()=>{
+    drafts.set(place.value,goal.value);
+    question.hidden=true;
+    $('copyStatus').textContent='';
+  };
+  function prepare() {
     const {view,selected}=context('desk');
     place.value=Object.hasOwn(tasks,selected) && context(selected).zone.view===view ? selected :
       Object.keys(tasks).find(k=>context(k).zone.view===view) || 'desk';
     setTask();
-    page(0);
-    dialog.showModal();
+    area.hidden=false;
+    area.open=false;
   }
   function build() {
     const key=place.value;
@@ -108,25 +105,21 @@ function createPlanning({context,validate,apply}) {
     question.value=lines.join('\n\n');
     $('copyStatus').textContent='';
   }
-  $('buildQuestion').onclick=()=>{build();page(1);};
-  $('planRevise').onclick=()=>page(0);
-  $('planBack').onclick=()=>page(1);
   $('copyQuestion').onclick=async()=>{
+    build();
     try {
       await navigator.clipboard.writeText(question.value);
+      question.hidden=true;
       $('copyStatus').textContent='已复制。去 AI 对话框粘贴，拿到回复后再回这里。';
     } catch {
+      question.hidden=false;
       question.focus();question.select();question.setSelectionRange(0,question.value.length);
       $('copyStatus').textContent='已选中完整提问，请手动复制，或下载 TXT。';
     }
   };
   $('saveQuestion').onclick=()=>{
-    const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob(['\ufeff',question.value],{type:'text/plain;charset=utf-8'}));
-    link.download='hfit-'+context(place.value).bed.number+'-'+place.value+'.txt';
-    document.body.append(link);
-    link.click();link.remove();
-    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    build();
+    saveDormText('hfit-'+context(place.value).bed.number+'-'+place.value+'.txt',question.value);
   };
   function parse() {
     const {bed}=context(place.value);
@@ -135,7 +128,7 @@ function createPlanning({context,validate,apply}) {
     let data;
     const fenced=text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/i);
     try { data=JSON.parse(fenced ? fenced[1] : text.slice(text.indexOf('{'),text.lastIndexOf('}')+1)); }
-    catch {throw new Error('没有读到完整 JSON。请让 AI 按上一步的格式重新输出。');}
+    catch {throw new Error('没有读到完整 JSON。请让 AI 按补充要求的格式重新输出。');}
     if (data.bed!==bed.number || data.surface!==place.value) throw new Error('方案的床号或摆放位置与当前选择不同，请先核对。');
     if (!Array.isArray(data.items) || !data.items.length || data.items.length>6) throw new Error('一次可新增 1 到 6 件物品。');
     return data.items.map((item,i)=>{
@@ -191,13 +184,6 @@ function createPlanning({context,validate,apply}) {
     check(true);
   }
   reply.oninput=event=>{sample=false;check(event.inputType==='insertFromPaste' || !event.inputType);};
-  $('planReceived').onclick=()=>{page(2);check();};
-  $('alreadyAsked').onclick=()=>{
-    build();page(2);showReply(true);feedback.textContent='';
-    if (reply.value.trim()) check();
-    else $('applyPlan').disabled=true;
-  };
-  $('planExample').onclick=()=>{build();page(2);example();};
   $('tryExample').onclick=()=>{
     if (!showingPreview) {example();return;}
     showReply(true);
@@ -206,7 +192,7 @@ function createPlanning({context,validate,apply}) {
   };
   $('applyPlan').onclick=()=>{
     const items=check();
-    if (items) {dialog.close(); apply(items);}
+    if (items) apply(items);
   };
-  return {open};
+  return {prepare};
 }

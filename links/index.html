@@ -233,6 +233,13 @@
   .site-row .site .name { overflow-wrap: anywhere; }
   .site-row .site .name .badge { font-size: 11px; white-space: nowrap; }
   .site-row .site .name .badge.wechat { color: #83de9e; }
+  .site-row.agent { display: grid; grid-template-columns: minmax(0,1fr) 44px; align-content: start; scroll-margin-top: 24px; }
+  .agent .practice, .agent .agent-note { grid-column: 1 / -1; }
+  .agent .practice { display: flex; align-items: center; min-height: 44px; padding: 0 12px; color: #a1eabf; font-size: 13px; text-decoration: none; }
+  .agent .practice:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .agent .agent-note { display: none; padding: 12px; border-radius: 12px; color: #c8dbd2; font-size: 13px; line-height: 1.75; background: #192821; }
+  .agent:target .agent-note { display: grid; gap: 6px; }
+  .agent:target .site { border-color: #84e8ab88; }
   .scene-card .sc-item { font-size: 12px; min-height: 44px; }
   .scene-card .sc-desc, .swap-cell .sw-why { font-size: 12px; }
   @media (min-width: 720px) { .site-row { margin: 0; } }
@@ -358,6 +365,8 @@ try {
 })();
 
 var list = document.getElementById('list');
+var dormBed = new URLSearchParams(location.search).get('bed');
+var dormQuery = /^[1-4]$/.test(dormBed) ? '&amp;bed=' + dormBed : '';
 DATA.forEach(function(group, groupIndex) {
   category.add(new Option(group.cat.replace(/^[^ ]+ /, ''), String(groupIndex)));
   var g = document.createElement('div');
@@ -378,12 +387,19 @@ DATA.forEach(function(group, groupIndex) {
     else if (item.confirm) badge = '<span class="badge">待确认</span>';
     var cls = 'site' + (hasUrl ? '' : ' disabled');
     var link = hasUrl ? ' href="' + esc(item.url).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener"' : '';
-    html += '<div class="site-row"><a class="' + cls + '"' + link + ' data-name="' + esc(item.name) + '">' +
+    var agent = ['WorkBuddy','ZCode'].includes(item.name) ? item.name.toLowerCase() : '';
+    var row = agent ? '<div class="site-row agent" id="' + agent + '">' : '<div class="site-row">';
+    html += row + '<a class="' + cls + '"' + link + ' data-name="' + esc(item.name) + '">' +
       '<div class="ico">' + esc(item.icon || ICO_MAP[group.cat] || '链') + '</div>' +
       '<div class="body"><div class="name">' + esc(item.name) + badge + '</div>' +
       '<div class="desc">' + esc(item.desc) + '</div></div>' +
       '<span class="arrow">' + (hasUrl ? '↗' : '·') + '</span></a>' +
-      '<button class="save-site" aria-label="收藏 ' + esc(item.name) + '"></button></div>';
+      '<button class="save-site" aria-label="收藏 ' + esc(item.name) + '"></button>';
+    if (agent) {
+      html += '<div class="agent-note"><p>' + item.note.join('</p><p>') + '</p></div>' +
+        '<a class="practice" href="../dorm/room/?guide=ai&amp;tool=' + agent + dormQuery + '">用 ' + esc(item.name) + ' 布置寝室 →</a>';
+    }
+    html += '</div>';
   });
   html += '</div>';
   g.innerHTML = html;
@@ -429,11 +445,25 @@ list.addEventListener('click', function(e) {
   }
 });
 filterSites();
+// 从教程进入时直接露出对应工具的说明，点工具本身就能前往官网。
+function revealAgent() {
+  var card = document.getElementById(location.hash.slice(1));
+  if (!card || !card.classList.contains('agent')) return;
+  if (card.hidden) {
+    category.value = 'all';
+    searchBox.value = '';
+    filterSites();
+  }
+  card.scrollIntoView({block:'center'});
+}
+window.addEventListener('hashchange', revealAgent);
+revealAgent();
 
 // 点击分发：有 note 弹说明；否则新窗口打开
 list.addEventListener('click', function(e) {
   var el = e.target.closest('.site');
   if (!el) return;
+  if (el.closest('.agent:target')) return;
   var name = el.getAttribute('data-name');
   var site = findSite(name);
   if (!site) return;

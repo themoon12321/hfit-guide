@@ -13,14 +13,13 @@
     $('back').href='../#'+photo;
     $('back').setAttribute('aria-label','返回尺寸图集');
   }
-  for (const button of document.querySelectorAll('[data-close]')) button.onclick=()=>button.closest('dialog').close();
-  $('download').onclick=()=>$('files').showModal();
-  $('guide').onclick=()=>$('help').showModal();
+  const pages=createRoomPages();
   const canvas = $('scene');
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
   if (!gl) {
     $('problem').hidden = false;
-    document.querySelectorAll('main button, #settings, #guide, #selectOnMap').forEach(button=>button.disabled=true);
+    document.querySelectorAll('main button, #places button, #settings, #guide, #selectOnMap').forEach(button=>button.disabled=true);
+    pages.start();
     return;
   }
   const renderer = new T.WebGLRenderer({canvas, context:gl, antialias:true, alpha:true});
@@ -156,7 +155,8 @@
   const selected = () => state.items.find(item => item.id === state.selected);
   const inCloset = item => item?.surface==='upper' || item?.surface==='lower';
   const zoneOf=item=>seatZones[item.bed][item.surface];
-  const inRoom=(name=currentView)=>['entry','balcony','inside'].includes(name);
+  const eyes=createPerspective(adjustEyeHeight);
+  const inRoom=(name=currentView)=>eyes.inAisle(name) || eyes.atDesk(name);
   const fullRoom=()=>currentView==='room' || inRoom();
   const pose=(key=state.bed,surface='',whole=fullRoom())=>layout.pose(key,state.config,whole,surface);
   const handed=()=>pose(state.bed,'',false).sx;
@@ -275,9 +275,11 @@
 
   const views = {
     stairs: {title:'楼梯柜', note:'踏步宽 60 cm · 底阶高 41.5 cm', ref:'S01', target:[-129,78,64], dir:[-.09,.64,1], span:[163,237]},
-    inside: {title:'过道视角', note:'视高约 155 cm · 室内示意'},
-    entry: {title:'入户门',note:'门套与开向按实拍估算'},
-    balcony: {title:'阳台门',note:'门窗与开向按实拍估算'},
+    inside: {title:'门口望向阳台'},
+    entry: {title:'看入户门'},
+    balcony: {title:'看阳台门'},
+    seated: {title:'桌前坐姿',ref:'D06'},
+    standing: {title:'桌前站姿',ref:'D01'},
     station: {title:'单人床位', note:'床板 195 × 90 cm · 桌高 76 cm', ref:'C01', target:[-7,145,52], dir:[.42,.35,1], span:[408,393]},
     desk: {title:'书桌', note:'宽 115.5 × 深 53.4 cm', ref:'D01', target:[40,109,37], dir:[.23,.19,1], span:[168,145]},
     under: {title:'桌下', note:'净宽 73 cm · 前挡板下沿 65.4 cm', ref:'D03', target:[22,41,40], dir:[.14,.06,1], span:[150,127]},
@@ -290,6 +292,7 @@
   if (Object.hasOwn(views,params.get('view'))) currentView=params.get('view');
   let viewRef = 'C01';
   let transition = null;
+  let fixedEye=null;
   let previousTime=0;
   let navigating=false;
   let framed=true;
@@ -325,6 +328,22 @@
     } else if (controls.enableDamping && !drag) {
       controls.dampingFactor=1-Math.pow(.76,T.MathUtils.clamp(time-previousTime,8,40)/16.67);
       if (!controls.update() && !navigating) stopInertia();
+    }
+    // 第一人称转头时固定眼睛的位置，不能围绕桌面转动或改变眼高。
+    if (fixedEye && !transition) {
+      controls.target.sub(camera.position).add(fixedEye);
+      camera.position.copy(fixedEye);
+    }
+    if (eyes.inAisle(currentView)) {
+      const dx=controls.target.x-camera.position.x,dz=controls.target.z-camera.position.z;
+      const along=Math.abs(dx)>=Math.abs(dz);
+      const facing=along ? (dx>0 ? '阳台' : '入户门') : (dz>0 ? '3、4 号床' : '1、2 号床');
+      const label='过道 · 朝'+facing;
+      if ($('viewName').textContent!==label) {
+        $('viewName').textContent=label;
+        $('sourceLink').hidden=!along;
+        if (along) $('sourceLink').href=DormInterior.sources[dx>0 ? 'balcony' : 'entry'];
+      }
     }
     previousTime=time;
     if (furniture.tick(time)) positionItems();
@@ -371,13 +390,13 @@
   }
   function updateHint() {
     if (inRoom()) {
-      $('hint').textContent='拖动转头 · ＋ / − 沿过道移动';
+      $('hint').textContent=eyes.atDesk(currentView) ? '拖动转头 · 身高与座高仅影响视角' : '拖动转头 · 前进和后退沿过道移动';
     } else if (panMode) {
       $('hint').textContent='拖动平移 · 再点「平移」退出';
     } else if (measuring) {
       $('hint').textContent='单位 cm · 在尺寸表中点选细节';
     } else if (currentView==='room') {
-      $('hint').textContent='点床位进入 · 从门口面向窗户编号';
+      $('hint').textContent=touchDevice.matches ? '拖动旋转 · 双指平移缩放' : '拖动旋转 · Shift + 左键平移 · 滚轮缩放';
     } else if (currentView==='station') {
       $('hint').textContent=touchDevice.matches ? '点柜门或抽屉开合 · 双指平移缩放' : '点柜门或抽屉开合 · Shift + 左键平移 · 双击聚焦';
     } else if (['closet','stairs','under'].includes(currentView)) {
@@ -445,6 +464,8 @@
   let showControls=true;
   function syncPinVisibility() {
     $('bedPins').hidden=currentView!=='room' || measuring || panMode || !showControls;
+    $('roomGuide').textContent=measuring ? '全屋尺寸 · 点数值查看细节' : panMode ? '平移中 · 再点平移即可选床' :
+      (showControls ? '点床号' : '点床架')+'进入床位　·　从入户门面向阳台编号';
   }
   for (const bed of layout.beds) {
     const pin=document.createElement('button');
@@ -524,7 +545,7 @@
     if (panMode) setPan(false);
     showControls=true;
     setPanel(false);
-    setView(fullRoom() ? 'station' : 'room');
+    setView('room');
   };
   $('toggleControls').onclick=()=>{
     if (!inspector.hidden) {
@@ -561,13 +582,13 @@
   }
   function syncActions() {
     const b=layout.byKey[state.bed];
-    $('bedName').textContent=fullRoom() ? '回床位' : b.number+' 号床';
-    $('selectOnMap').title=layout.title(state.bed)+(fullRoom() ? ' · 返回' : ' · 全屋选床');
+    $('bedName').textContent=b.number+' 号床';
+    $('selectOnMap').title='在全屋换床，当前为 '+layout.title(state.bed);
     $('selectOnMap').setAttribute('aria-label',$('selectOnMap').title);
     for (const pin of pins) pin.setAttribute('aria-current',String(pin.dataset.bed===state.bed));
     syncPinVisibility();
-    $('detailView').hidden=!['bed','ports'].includes(currentView);
-    $('detailView').textContent=currentView==='ports' ? '返回桌下' : (fromFoot ? '俯看床铺' : '从床尾看');
+    $('detailView').hidden=!['bed','ports','desk'].includes(currentView);
+    $('detailView').textContent=currentView==='ports' ? '返回桌下' : currentView==='desk' ? '坐到桌前' : (fromFoot ? '俯看床铺' : '从床尾看');
     $('toggleControls').setAttribute('aria-pressed',String(inspector.hidden && showControls && !measuring && !panMode));
     $('toggleControls').querySelector('span').textContent=currentView==='room' ? '床号' : '互动';
     $('toggleControls').hidden=currentView==='ports';
@@ -591,23 +612,45 @@
     }
     positionItems();
     syncActions();
-    $('roomNote').hidden = !full;
-    $('inside').textContent = inRoom() ? '回到全屋' : '走进过道';
-    $('lookEntry').setAttribute('aria-pressed',String(currentView==='entry'));
-    $('lookBalcony').setAttribute('aria-pressed',String(currentView==='balcony'));
+    const desk=eyes.atDesk(currentView),aisle=eyes.inAisle(currentView);
+    $('roomNote').hidden=!aisle;
+    $('deskNote').hidden=!desk;
+    $('roomGuide').hidden=currentView!=='room';
+    $('views').hidden=full;
+    $('eyeTools').hidden=!inRoom();
+    $('chairTool').hidden=currentView!=='seated';
+    $('dock').hidden=inRoom();
+    const place=desk ? 'seated' : aisle ? 'inside' : full ? 'room' : 'station';
+    for (const b of $('places').children) b.setAttribute('aria-pressed',String(b.dataset.placeView===place));
+    for (const b of document.querySelectorAll('[data-angle]')) b.setAttribute('aria-pressed',String(b.dataset.angle===currentView));
     $('stage').classList.toggle('indoor',inRoom());
     $('stage').dataset.facing=currentView;
-    $('sourceLink').hidden=!inRoom();
+    canvas.setAttribute('aria-label',aisle ? '拖动转头，点前进或后退沿过道移动' : desk ?
+      '拖动转头，调节下方身高滑杆改变视角' : '拖动空白处旋转，按住 Shift 拖动或双指平移，双击聚焦，滚轮或双指缩放');
+    $('sourceLink').hidden=!aisle;
     $('sourceLink').href=DormInterior.sources[currentView==='entry' ? 'entry' : 'balcony'];
     $('pan').hidden=inRoom();
-    $('zoomIn').setAttribute('aria-label',inRoom() ? '沿过道前进' : '拉近视角');
-    $('zoomOut').setAttribute('aria-label',inRoom() ? '沿过道后退' : '拉远视角');
+    for (const id of ['zoomIn','zoomOut','homeView']) {
+      const button=$(id);
+      button.hidden=desk && id!=='homeView';
+      button.querySelector('span').hidden=!inRoom();
+      if (id!=='homeView') {
+        const plus=id==='zoomIn';
+        button.setAttribute('aria-label',aisle ? (plus ? '沿过道前进' : '沿过道后退') : plus ? '拉近视角' : '拉远视角');
+        button.querySelector('path').setAttribute('d',aisle ? (plus ? 'M12 20V4m-6 6 6-6 6 6' : 'M12 4v16m-6-6 6 6 6-6') :
+          (plus ? 'M4 12h16M12 4v16' : 'M4 12h16'));
+      }
+    }
     $('focusItem').disabled=!selected() || inRoom();
     updateHint();
     requestDraw();
   }
   function viewSettings(name) {
     const view = {...views[name]};
+    if (inRoom(name)) {
+      view.note='眼高约 '+eyes.eyeHeight(name)+' cm · 拖动转头';
+      if (eyes.atDesk(name)) view.title=layout.byKey[state.bed].number+' 号床 · '+view.title;
+    }
     if (name === 'side') {
       view.target=[101+frame.side/2,89,52];
       view.note='净宽 '+frame.side+' × 深 101 cm';
@@ -667,6 +710,17 @@
     camera.fov=fov;
     camera.updateProjectionMatrix();
   }
+  function adjustEyeHeight() {
+    if (!fixedEye) return;
+    const y=eyes.eyeHeight(currentView);
+    const delta=y-fixedEye.y;
+    fixedEye.y=y;
+    camera.position.y+=delta;
+    controls.target.y+=delta;
+    if (transition) for (const point of [transition.start,transition.end,transition.from,transition.to]) point.y+=delta;
+    $('measure').textContent=viewSettings(currentView).note;
+    requestDraw();
+  }
   function alignTabs() {
     const nav=$('views');
     const active=nav.querySelector('[aria-pressed="true"]');
@@ -711,7 +765,8 @@
     clearTimeout(actionTimer);
     const wasInside = inRoom();
     const inside = inRoom(name);
-    if (animated && motionAllowed() && wasInside!==inside) crossfadeView();
+    const changeLocation=inside!==wasInside || eyes.atDesk(name)!==eyes.atDesk(currentView);
+    if (animated && motionAllowed() && changeLocation) crossfadeView();
     // 进出全屋时把当前眼位和目标先换到目标坐标系，使点击的床位从原位置靠近。
     if (animated && !wasInside && !inside && fullRoom()!==(name==='room')) {
       const p=pose(state.bed,'',true);
@@ -732,16 +787,14 @@
     controls.enableZoom=controls.enablePan=!inside;
     controls.rotateSpeed=inside ? -.32 : 1;
     controls.maxPolarAngle=inside ? Math.PI*.9 : Math.PI*.495;
-    const fov=inside ? (camera.aspect<.8 ? 80 : 71) : view.fov || 34;
     if (inside) {
-      const entrance=name==='entry';
-      const distance=name==='inside' ? Math.min(frame.right-frame.left-38,475) :
-        Math.min(frame.right-frame.left-38,Math.max(entrance ? 300 : 315,192/camera.aspect));
-      const x=entrance ? frame.left+distance : frame.right-distance;
-      view.target=[x,155,frame.depth/2];
-      view.dir=[entrance ? 1 : -1,entrance ? .115 : -.057,0];
+      const first=eyes.pose(name,frame,pose(),camera.aspect);
+      view.dir=first.dir;
+      view.fov=first.fov;
+      view.target=new T.Vector3(...first.eye).addScaledVector(new T.Vector3(...first.dir).normalize(),-.2).toArray();
       view.span=[0,0];
     }
+    const fov=view.fov || 34;
     const target=new T.Vector3(...view.target);
     const tangent=Math.tan(T.MathUtils.degToRad(fov/2));
     const widthFit=view.span[0]/(2*tangent*camera.aspect);
@@ -766,15 +819,16 @@
     }
     const end=new T.Vector3(...view.dir).normalize().multiplyScalar(distance).add(target);
     viewRef=measurement?.ref || view.ref;
-    $('photoLink').hidden=name==='room' || inside;
+    $('photoLink').hidden=name==='room' || eyes.inAisle(name);
     $('viewName').textContent=view.title;
     $('measure').textContent=measurement ? measurement.label+' '+DormDimensions.format(measurement)+' cm' : view.note;
-    const navView = inside ? 'room' : name==='ports' ? 'under' : name;
+    const navView = name==='ports' ? 'under' : name;
     for (const button of $('views').children) button.setAttribute('aria-pressed',String(button.dataset.view===navView));
+    syncVisibility();
     alignTabs();
     tour?.render();
-    syncVisibility();
-    moveCamera(target,end,animated && inside===wasInside,fov,inside);
+    fixedEye=inside ? end.clone() : null;
+    moveCamera(target,end,animated && !changeLocation,fov,inside);
     if (measuring && !fromList) refreshDimensions();
   }
   controls.addEventListener('change',()=>requestDraw());
@@ -817,10 +871,12 @@
       if (Object.hasOwn(model.refs,photo)) viewRef=photo;
     } else if (framed && previousAspect!==camera.aspect) {
       const ref=viewRef;
-      setView(currentView,false,chosen,true);
+      // 切换视角也会改变工具栏高度。按新的宽高比重算终点，保留正在进行的移动。
+      setView(currentView,!!transition,chosen,true);
       viewRef=ref;
     } else {
-      if (!inRoom() && previousAspect!==camera.aspect) {
+      if (inRoom()) setLens(eyes.pose(currentView,frame,pose(),camera.aspect).fov);
+      else if (previousAspect!==camera.aspect) {
         const adjustment=Math.min(1,previousAspect)/Math.min(1,camera.aspect);
         const relative=camera.position.clone().sub(controls.target).multiplyScalar(adjustment);
         camera.position.copy(controls.target).add(relative);
@@ -831,7 +887,6 @@
   }
   $('views').addEventListener('click',e=>{
     if (e.target.dataset.view) {
-      if (e.target.dataset.view==='room') showControls=true;
       setView(e.target.dataset.view);
       tour.advance('view');
     }
@@ -839,27 +894,33 @@
   $('homeView').onclick=()=>setView(currentView);
   $('detailView').onclick=()=>{
     if (currentView==='ports') return setView('under');
+    if (currentView==='desk') return seeInterior('seated');
     if (currentView==='bed') fromFoot=!fromFoot;
     setView(currentView);
   };
   function seeInterior(name) {
     if (measuring) toggleMeasurements(false);
+    if (panMode) setPan(false);
+    if (drag) endDrag(true);
     setPanel(false);
+    showControls=true;
     setView(name);
+    tour.advance('view');
   }
-  $('inside').onclick=()=>seeInterior(inRoom() ? 'room' : 'inside');
-  $('lookEntry').onclick=()=>seeInterior('entry');
-  $('lookBalcony').onclick=()=>seeInterior('balcony');
+  for (const button of $('places').children) button.onclick=()=>seeInterior(button.dataset.placeView);
+  for (const button of document.querySelectorAll('[data-angle]')) button.onclick=()=>seeInterior(button.dataset.angle);
   function zoom(factor) {
     stopInertia();
     framed=false;
     const eye=(transition?.zoom ? transition.end : camera.position).clone();
     const center=(transition?.zoom ? transition.to : controls.target).clone();
+    if (eyes.atDesk(currentView)) return;
     if (inRoom()) {
       const advance=eye.x>center.x ? -35 : 35;
       const x=T.MathUtils.clamp(center.x+(factor<1 ? advance : -advance),frame.left+32,frame.right-32);
       eye.x+=x-center.x;
       center.x=x;
+      fixedEye=eye.clone();
     } else {
       eye.sub(center);
       eye.setLength(T.MathUtils.clamp(eye.length()*factor,controls.minDistance,controls.maxDistance));
@@ -1112,7 +1173,7 @@
     lockedSurface=surface;
     placement=location;
     pickPreset(presets[0]);
-    $('create').showModal();
+    pages.dialog('create');
   }
   $('add').onclick=()=>openCreate();
   $('newItem').onsubmit=event=>{
@@ -1134,7 +1195,7 @@
     $('sidePreset').value=[22,57].includes(frame.side) ? String(frame.side) : 'custom';
     $('sideWidth').value=frame.side;
     $('aisle').value=state.config.aisle;
-    $('space').showModal();
+    pages.dialog('space');
   };
   $('sidePreset').onchange=()=>{
     if ($('sidePreset').value!=='custom') $('sideWidth').value=$('sidePreset').value;
@@ -1165,7 +1226,7 @@
   $('photoSelect').onchange=()=>displayPhoto($('photoSelect').value);
   function showPhoto(id) {
     displayPhoto(id);
-    $('reference').showModal();
+    pages.dialog('reference');
   }
   $('photoLink').onclick=()=>showPhoto(viewRef);
 
@@ -1261,7 +1322,7 @@
     if (inspector.hidden===!open) return;
     const caption=document.querySelector('.caption');
     const before=caption.getBoundingClientRect().top;
-    const height=canvas.clientHeight;
+    const height=canvas.clientHeight,width=canvas.clientWidth,top=$('stage').offsetTop;
     inspector.hidden=!open;
     $('panelToggle').setAttribute('aria-expanded',String(open));
     $('toggleControls').setAttribute('aria-pressed',String(!open && showControls && !measuring && !panMode));
@@ -1277,11 +1338,13 @@
       caption.animate([{transform:'translateY('+delta+'px)'},{transform:'translateY(0)'}],easing);
       const after=canvas.clientHeight;
       if (height>0 && after>0 && framed) {
-        const scale=Math.min(height,canvas.clientWidth)/Math.min(after,canvas.clientWidth);
+        const scale=Math.min(height,width)/Math.min(after,canvas.clientWidth);
+        const dx=(width-canvas.clientWidth)*.5;
+        const dy=top-$('stage').offsetTop+(height-after)*.5;
         for (const surface of [canvas,$('rulers')]) {
           surface.getAnimations().forEach(a=>a.cancel());
-          surface.animate([{transform:'translateY('+((height-after)*.5)+'px) scale('+scale+')'},
-            {transform:'translateY(0) scale(1)'}],easing);
+          surface.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},
+            {transform:'translate(0,0) scale(1)'}],easing);
         }
       }
     }
@@ -1406,7 +1469,7 @@
     return null;
   }
   document.addEventListener('keydown',event=>{
-    if (event.target.closest('input,select,textarea,dialog') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!$('aiGuide').hidden || event.target.closest('input,select,textarea,dialog') || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key.toLowerCase()==='f') focusSelected();
     if (event.key==='Escape') {
       if (!inspector.hidden) setPanel(false);
@@ -1578,6 +1641,7 @@
     return {items:batch};
   }
   function applyPlan(batch) {
+    pages.close();
     remember();
     state.items.push(...batch);
     state.next+=batch.length;
@@ -1597,23 +1661,20 @@
   }
   $('undoPlan').onclick=()=>$('undo').click();
   const planning=createPlanning({context:planningContext,validate:validatePlan,apply:applyPlan});
-  function openPlan() {
-    $('help').close();
-    $('files').close();
-    tour.close();
-    planning.open();
-  }
-  for (const btn of document.querySelectorAll('[data-plan]')) {
-    btn.hidden=false;
-    btn.onclick=openPlan;
-  }
-  $('replayTour').addEventListener('click',()=>setPanel(false));
+  $('replayTour').addEventListener('click',()=>{
+    setPanel(false);
+    if (inRoom()) setView('station',false);
+  });
   surfacePlane.visible=false;
   restoreScene();
-  tour=createTour({openPlan,touch:touchDevice});
+  tour=createTour({openPlan:pages.open});
   resize();
   $('views').classList.add('tab-ready');
-  if (params.get('guide')==='ai') openPlan();
+  pages.start(()=>{
+    if (!$('tour').hidden) tour.close();
+    planning.prepare();
+    return layout.byKey[state.bed];
+  });
   if (params.get('guide')==='tour') $('replayTour').click();
   model.ready.then(()=>requestDraw());
   new ResizeObserver(resize).observe(canvas);

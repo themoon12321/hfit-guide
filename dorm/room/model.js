@@ -91,11 +91,12 @@ const DormModel = (() => {
     return new T.MeshStandardMaterial({ color, roughness, metalness });
   }
   const wood = grain('veneer','#d8c6b2');
+  const veneerHeight=1920; // 最后 128 像素为封边，见 scripts/dorm-materials.mjs。
   const planks = grain('bed','#c28c6d');
   const materials = {
     oak: new T.MeshStandardMaterial({ map: wood, roughness: .69 }),
     pale: new T.MeshStandardMaterial({ map: wood, color: 0xfffaf6, roughness: .72 }),
-    band: new T.MeshStandardMaterial({color:0xefe1d1,emissive:0x3c342c,roughness:.47}),
+    band: new T.MeshStandardMaterial({map:wood,roughness:.65}),
     plank: new T.MeshStandardMaterial({ map: planks, roughness:.85 }),
     floor: material(0xbdbab6), trim: material(0xeeede5, .45, .15),
     frame: material(0xeeeae0, .45, .13), sage: material(0x818b84, .56),
@@ -187,7 +188,7 @@ const DormModel = (() => {
     for (let i=0;i<position.count;i++) {
       p.fromBufferAttribute(position,i).sub(min).divide(size);
       const u=p[along],v=across==='y' ? 1-p[across] : p[across];
-      uv.setXY(i,(x+9+(w-18)*u)/(slat ? 2048 : 1536),1-(y+9+(h-18)*v)/(slat ? 1152 : 1792));
+      uv.setXY(i,(x+9+(w-18)*u)/(slat ? 2048 : 1536),1-(y+9+(h-18)*v)/(slat ? 1152 : veneerHeight));
     }
   }
 
@@ -478,6 +479,7 @@ const DormModel = (() => {
       else if (label === '书架竖板' || label === '书架右侧板') shelfSide(base,x,y,z,w,h,d);
       else {
         const part=box(base,label === '桌下横梁' ? m.frame : m.oak,x,y,z,w,h,d);
+        // D02、D06 的前挡板是竖纹，后挡板是横纹。
         if (label==='桌下前挡板' || label==='层架前挡板') part.userData.axes='yx';
       }
     }
@@ -543,7 +545,11 @@ const DormModel = (() => {
     const color = new Float32Array(position.count*3);
     const vertex = new T.Vector3();
     const direction = new T.Vector3();
-    if (child.material.map===wood || child.material.map===planks) mapBoard(child,geometry);
+    const veneer=child.material.map===wood;
+    if (veneer || child.material.map===planks) mapBoard(child,geometry);
+    // 浅色饰面会反射邻板的光。将暗部限制在接缝附近，保留板面本身的明度。
+    const falloff=veneer ? 2.1 : 4;
+    const strength=child.geometry!==unit ? .18 : veneer ? .24 : .73;
     for (let i=0; i<position.count; i++) {
       vertex.fromBufferAttribute(position,i);
       direction.fromBufferAttribute(normal,i);
@@ -555,10 +561,10 @@ const DormModel = (() => {
         const dy=Math.max(bounds.min.y-vertex.y,0,vertex.y-bounds.max.y);
         const dz=Math.max(bounds.min.z-vertex.z,0,vertex.z-bounds.max.z);
         const dist=dx*dx+dy*dy+dz*dz;
-        if (dist<144) occlusion=Math.max(occlusion,.42*Math.exp(-Math.sqrt(dist)/4));
+        if (dist<144) occlusion=Math.max(occlusion,.42*Math.exp(-Math.sqrt(dist)/falloff));
       }
       // 低细分的倒角件不在大三角形上插值强遮蔽，否则会留下斜向色块。
-      let value=1-occlusion*(child.geometry===unit ? .73 : .18);
+      let value=1-occlusion*strength;
       if (child.material===materials.plaster) {
         value*=1-.23*Math.exp(-Math.max(vertex.y,0)/65)-.1*Math.exp(-Math.abs(378-vertex.y)/16);
       }
@@ -571,13 +577,18 @@ const DormModel = (() => {
     geometry.setAttribute('color',new T.BufferAttribute(color,3));
   }
 
-  // 窄边单独使用浅色封边材质。原本把板面 UV 拉到侧面，整条桌沿只读到一行深色木纹。
+  // 封边从 C03 单独沿长边取样，跨板厚也有纹理，避免把板面最后一行拉伸成黑线。
   function separateBand(mat,geometry,append) {
     const size=geometry.boundingBox.getSize(new T.Vector3());
     const thin=['x','y','z'].sort((a,b)=>size[a]-size[b])[0];
     if (size[thin]<.6 || size[thin]>3) return false;
-    const {normal,color}=geometry.attributes;
+    const {normal,color,position,uv}=geometry.attributes;
     const axis='xyz'.indexOf(thin);
+    const min=geometry.boundingBox.min;
+    const strip=1805+Math.abs(Math.sin(min.x*.31+min.y*.13+min.z*.27))*55;
+    const p=new T.Vector3();
+    const along=(axis+1)%3, across=(axis+2)%3;
+    const density=Math.min(10,1500/(size.getComponent(along)+size.getComponent(across)));
     const panels=[],edges=[];
     for (let i=0;i<normal.count;i+=3) {
       const tilt=Math.abs(normal.array[3*i+axis])+Math.abs(normal.array[3*i+3+axis])+Math.abs(normal.array[3*i+6+axis]);
@@ -586,6 +597,9 @@ const DormModel = (() => {
         for(let k=i;k<i+3;k++) {
           const v=.84+.16*color.getX(k);
           color.setXYZ(k,v,v,v);
+          p.fromBufferAttribute(position,k).sub(min);
+          uv.setXY(k,(16+(p.getComponent(along)+p.getComponent(across))*density)/1536,
+            1-(strip+p.getComponent(axis)*15)/veneerHeight);
         }
       } else panels.push(i,i+1,i+2);
     }
@@ -614,7 +628,9 @@ const DormModel = (() => {
       if (!child.isMesh) return;
       let geometry;
       if (child.geometry === unit) {
-        const [w,h,d] = child.scale.toArray().map(length => Math.min(28,Math.ceil(length/8)));
+        // 8 cm 高的挡板原本只有上下两排顶点，接缝的暗色会被线性插值到整块板上。
+        const [w,h,d] = child.scale.toArray().map(length =>
+          child.material.map===wood && length>3 && length<25 ? 4 : Math.min(28,Math.ceil(length/8)));
         geometry = new T.BoxGeometry(1,1,1,w,h,d);
       } else {
         geometry = child.geometry.clone();
@@ -674,9 +690,9 @@ const DormModel = (() => {
             if ((i+row)%2) u=1-u;
             v=1-((row+2*i)%9+(strip-row))/9;
           } else {
-            const lower=v>.75;
+            const lower=v>1-448/veneerHeight;
             if (i!==2) u=(lower ? 1 : 640/1536)-u;
-            if (i!==1) v=(lower ? 1.75 : 1.25)-v;
+            if (i!==1) v=2-(lower ? 448 : 1344)/veneerHeight-v;
           }
           uv.setXY(j,u,v);
         }
@@ -718,7 +734,7 @@ const DormModel = (() => {
       const screen = material(0x254750,.35);
       screen.emissive.setHex(0x0a2425);
       box(g,screen,x+w*.02,h-panel+panel*.05,z+d*.425,w*.96,panel*.9,d*.012);
-      box(g,body,-w*.042,h*.04,z+d*.22,w*.084,h*.36,d*.25);
+      box(g,body,-w*.042,h*.04,z+d*.12,w*.084,h*.36,d*.18);
       box(g,body,-w*.23,0,z,w*.46,h*.04,d,.38);
     } else if (item.kind === 'rack') {
       const bar = Math.min(1.5,w/6,d/6,h/12);

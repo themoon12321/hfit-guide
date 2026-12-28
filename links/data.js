@@ -315,9 +315,9 @@ const LINK_SITES = [
         "<b>💡 站长使用</b>：我目前代码开发主要用的就是它，这个网站的好多功能也是和它一起做的。",
         "<b>提醒</b>：AI Agent 上手需要一点学习成本，建议从让它解释代码开始。"
       ] },
-      { "name": "WorkBuddy", "icon": "🤝", "url": "https://copilot.tencent.com", "desc": "腾讯 AI 办公 Agent，一句话让 AI 替你干活", "note": [
+      { "name": "WorkBuddy", "icon": "🤝", "url": "https://www.workbuddy.cn/", "desc": "腾讯 AI 办公 Agent，一句话让 AI 替你干活", "note": [
         "<b>是什么</b>：腾讯出的 AI 办公智能体——Excel、PPT、文件整理，一句话交给它，支持多个 Agent 并行干活。",
-        "<b>怎么装</b>：官网（copilot.tencent.com）或腾讯软件中心下载桌面版。",
+        "<b>怎么装</b>：从 WorkBuddy 官网（www.workbuddy.cn）下载桌面版，安装后登录。",
         "<b>💡 站长使用</b>：办公场景比较推荐这个——<b>想下载的话记得找我要邀请码</b>，用邀请码注册我也能攒点免费积分。"
       ] },
       { "name": "Qoder", "icon": "🅠", "url": "https://qoder.com", "desc": "阿里的 AI 编程 IDE", "note": [

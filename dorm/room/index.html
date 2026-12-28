@@ -9,6 +9,7 @@
   <link rel="icon" href="../../favicon.svg">
   <link rel="stylesheet" href="room.css">
   <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="article.css">
   <script defer src="vendor/three-0.170.0.min.js"></script>
   <script defer src="lighting.js"></script>
   <script defer src="interior.js"></script>
@@ -19,6 +20,8 @@
   <script defer src="controls.js"></script>
   <script defer src="rulers.js"></script>
   <script defer src="guide.js"></script>
+  <script defer src="perspective.js"></script>
+  <script defer src="pages.js"></script>
   <script defer src="planning.js"></script>
   <script defer src="studio.js"></script>
 </head>
@@ -26,25 +29,41 @@
   <header class="mast">
     <div class="identity">
       <a class="back" href="../../" id="back" aria-label="返回指南">‹</a><h1>寝室试摆</h1>
-      <button id="selectOnMap" title="全屋选床"><span id="bedName">选床</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+      <button id="selectOnMap" title="全屋选床">换床</button>
     </div>
+    <nav id="places" aria-label="观察位置">
+      <button data-place-view="station" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 10h18v4m0-4v-4a2 2 0 0 0-2-2h-8v6m-8-2h8M5 9h3v4H5z"/></svg><span id="bedName">床位</span></button>
+      <button data-view="room" data-place-view="room" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 12h6m5 0h7M12 3v5m0 9v4"/></svg>全屋</button>
+      <button data-place-view="inside" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM8 8h8v8H8zM3 3l5 5m8 0 5-5M8 16l-5 5m13-5 5 5"/></svg>过道</button>
+      <button data-place-view="seated" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>桌前</button>
+    </nav>
     <div class="head-tools">
       <button id="guide">指南</button>
       <button id="settings">设置</button>
-      <button id="download" aria-label="AI 布置与下载模型">AI · 下载</button>
+      <button id="download" aria-label="AI 布置教程与下载模型">AI<span> 教程</span> · 下载</button>
     </div>
   </header>
   <main>
     <section class="viewer" aria-label="三维床位与物品">
       <nav id="views" aria-label="观察视角">
-        <button data-view="station" aria-pressed="true">床位</button>
+        <button data-view="station" aria-pressed="true">整体</button>
         <button data-view="desk">书桌</button>
         <button data-view="under">桌下</button>
         <button data-view="bed">床铺</button>
         <button data-view="closet">衣柜</button>
         <button data-view="stairs">楼梯</button>
         <button data-view="side">床侧</button>
-        <button data-view="room">全屋</button>
+      </nav>
+      <p id="roomGuide" hidden>点床号进入床位　·　从入户门面向阳台编号</p>
+      <nav id="roomNote" class="angles" hidden aria-label="过道观察位置">
+        <button id="inside" data-angle="inside">从门口看</button>
+        <button id="lookEntry" data-angle="entry">看入户门</button>
+        <button id="lookBalcony" data-angle="balcony">看阳台门</button>
+      </nav>
+      <nav id="deskNote" class="angles" hidden aria-label="桌前观察姿势">
+        <button data-angle="seated">坐下</button>
+        <button data-angle="standing">站立</button>
+        <button data-angle="desk">书桌全景</button>
       </nav>
       <section id="tour" hidden aria-label="操作引导">
         <div class="progress-ring" aria-hidden="true"><span id="tourStep"></span></div>
@@ -68,14 +87,9 @@
         <div class="scene-tools">
           <button id="pan" aria-label="平移" aria-pressed="false" title="平移 · Shift + 左键"><svg viewBox="0 0 24 24"><path d="M12 2v20m-4-16 4-4 4 4M8 18l4 4 4-4M2 12h20m-16-4-4 4 4 4m12-8 4 4-4 4"/></svg></button>
           <button id="focusItem" aria-label="聚焦选中物品" title="聚焦选中物品 (F)"><svg viewBox="0 0 24 24"><path d="M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3"/><circle cx="12" cy="12" r="3.5"/></svg></button>
-          <button id="homeView" title="复位视角" aria-label="复位视角"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.7 7.6"/></svg></button>
-          <button id="zoomOut" aria-label="拉远视角"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
-          <button id="zoomIn" aria-label="拉近视角"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
-        </div>
-        <div id="roomNote" hidden>
-          <button id="inside">走进过道</button>
-          <button id="lookEntry">入户门</button>
-          <button id="lookBalcony">阳台门</button>
+          <button id="homeView" title="复位视角" aria-label="复位视角"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.7 7.6"/></svg><span hidden>复位</span></button>
+          <button id="zoomOut" aria-label="拉远视角"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg><span hidden>后退</span></button>
+          <button id="zoomIn" aria-label="拉近视角"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg><span hidden>前进</span></button>
         </div>
         <div id="conflict" hidden></div>
         <div id="planResult" role="status" hidden><span></span><button id="undoPlan">撤销</button></div>
@@ -86,7 +100,11 @@
           <button id="photoLink"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>实拍</button>
           <a id="sourceLink" target="_blank" rel="noopener noreferrer" hidden>实拍 ↗</a>
         </div>
-        <nav class="dock" aria-label="场景工具">
+        <div id="eyeTools" hidden>
+          <label for="stature">身高 <output for="stature" id="statureValue"></output><input type="range" id="stature" aria-label="身高" min="135" max="215" step="1" value="170"></label>
+          <label id="chairTool" for="seatHeight">座高 <output for="seatHeight" id="seatValue"></output><input type="range" id="seatHeight" aria-label="座高" min="35" max="60" step="1" value="45"></label>
+        </div>
+        <nav class="dock" id="dock" aria-label="场景工具">
           <button id="toggleControls" aria-pressed="true" title="显示或隐藏模型上的互动点"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M7 6a8 8 0 0 0 0 12M17 6a8 8 0 0 1 0 12M4 3a12 12 0 0 0 0 18M20 3a12 12 0 0 1 0 18"/></svg><span>互动</span></button>
           <button id="toggleRulers" aria-pressed="false" title="显示尺寸"><svg viewBox="0 0 24 24"><path d="m2 15 13-13 7 7-13 13zM6 11l2 2m1-5 3 3m0-6 2 2"/></svg>尺寸</button>
           <button id="panelToggle" aria-expanded="false" aria-controls="inspector"><svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg><span id="panelName">物品</span><span id="count"></span></button>
@@ -123,69 +141,117 @@
     </aside>
   </main>
   <dialog id="help">
-    <div class="section-head"><h2>试摆指南</h2><button data-close>关闭</button></div>
-    <div class="guide-links"><button id="replayTour">再看操作引导</button><button data-plan>跟 AI 布置床位 ↗</button></div>
+    <div class="section-head"><h2>试摆指南</h2><button data-close>返回</button></div>
+    <div class="guide-links"><button id="replayTour">再看操作引导</button><button data-plan>AI 布置教程 →</button></div>
+    <dl class="instructions">
+      <dt>先选观察位置</dt><dd>点「换床」或「全屋」，再点床号。想看房间两端，直接进「过道」。想试试显示器和层架有多高，点「桌前」坐下或站起来。</dd>
+      <dt>把镜头调到你的眼睛</dt><dd>在过道或桌前拖动身高滑杆，坐下时还能调椅子座面离地的高度。拖动画面转头，点「复位」看回正前方。</dd>
+    </dl>
+    <details class="help-details"><summary>眼高怎么估算？</summary>
+      <p class="small">参考<a href="https://www.roymech.co.uk/Useful_Tables/Ergonomics/Human_sizes.html" target="_blank" rel="noopener noreferrer">成人尺寸表</a>，站姿眼高取身高减 11 cm，坐姿取座高加身高的 46%。例如身高 180 cm、座高 45 cm，站着约 169 cm，坐着约 128 cm。体型、坐姿与屏幕宽高都会影响观感，安装前请实测。</p>
+    </details>
     <details class="help-details"><summary>查看全部操作</summary>
     <dl class="instructions">
-      <dt>看房间两端</dt><dd>在「全屋」点入户门或阳台门，拖动画面转头，点门上的开关试开合。＋ / − 沿过道移动。门窗尺寸与开启方向依据实拍推算，门外空间未建模。</dd>
-      <dt>选择床位</dt><dd>点顶部床号或「全屋」，再点模型上的床位。床号按门口面向窗户示意。各床独立保存，同排共用楼梯抽屉，四床共用过道。</dd>
+      <dt>看房间两端</dt><dd>在「过道」点「看入户门」或「看阳台门」，点门上的开关试开合。用「前进」「后退」沿过道移动。门窗尺寸与开启方向按实拍推算，门外空间未建模。</dd>
+      <dt>选择床位</dt><dd>从门口朝阳台看，左侧从近到远为 1、2 号，右侧为 4、3 号。床号是示意，各床独立保存，同排共用楼梯抽屉，四床共用过道。</dd>
       <dt>开门和抽屉</dt><dd>点模型上的圆形开关或门板，也可按住开关左右拉门、上下拉抽屉。「衣柜」能分别控制四扇门。点「互动」隐藏或显示开关。</dd>
       <dt>就地放置</dt><dd>切到书桌或床铺，点一下空着的桌面或床板。在打开的柜格和抽屉内也可以点「＋」放入物品。</dd>
       <dt>移动中心</dt><dd>电脑按住 Shift 用左键拖动，或按住滚轮拖动。手机用双指同向拖动。也可以点「平移」后直接拖动，再点一次退出。</dd>
       <dt>聚焦细节</dt><dd>双击或双点家具，围绕落点旋转。点「聚焦」或按 F 查看选中物品。点 ⟲ 回到当前视角起点。</dd>
-      <dt>旋转与缩放</dt><dd>在空白处拖动旋转。滚轮朝指针缩放，双指开合缩放。过道视角可转头，＋ / − 沿过道移动。</dd>
+      <dt>旋转与缩放</dt><dd>在空白处拖动旋转。滚轮朝指针缩放，双指开合缩放。</dd>
       <dt>对照实拍</dt><dd>在「衣柜」切换柜门和柜内，在「床铺」从床尾看板面。点「实拍」查看对应照片。</dd>
       <dt>试摆</dt><dd>直接拖动物品，或用左右、前后滑杆微调。红框提示碰撞或超出可用范围。</dd>
       <dt>看尺寸</dt><dd>点「尺寸」看当前部件的标尺，点数值聚焦。「全部尺寸」会增加细节，过密的标注会自动避让。完整数据在「尺寸表」。</dd>
     </dl></details>
   </dialog>
-  <dialog id="files">
-    <div class="section-head"><h2>AI 布置与下载</h2><button data-close>关闭</button></div>
-    <button class="file plan-entry" data-plan hidden>
-      <strong>第一次用 AI 布置寝室？ <span aria-hidden="true">↗</span></strong>
-      <span>带上床位尺寸去提问，再把方案放回 3D 里试试。</span>
-    </button>
-    <p class="small">模型包里的 dimensions.json 可以交给 AI。支持 3D 的软件可直接打开 GLB。</p>
-    <a class="file" href="files/hfit-dorm-kit.zip" download><strong>模型与尺寸包 · ZIP</strong><span>单床位和四人间 GLB、实测数据、使用说明</span></a>
-    <a class="file" href="files/hfit-station.glb" download><strong>单床位 · GLB</strong><span>空床架、书桌、衣柜和楼梯，单位为米</span></a>
-    <button class="file" id="exportLayout" hidden><strong>我的摆放方案 · JSON</strong><span>四个床位和公共区域的物品、位置与冲突，单位为厘米</span></button>
-    <p class="small">模型包采用默认尺寸，柜门和抽屉是独立部件。床号和四人间布局为示意，墙窗、过道和部分家具细节仍待实测。</p>
-  </dialog>
-  <dialog id="planning" aria-labelledby="planningTitle">
-    <div class="section-head"><h2 id="planningTitle">跟 AI 布置床位</h2><button data-close>关闭</button></div>
-    <ol class="plan-steps" aria-label="布置步骤"><li>选任务</li><li>给 AI</li><li>试方案</li></ol>
-    <section id="planChoose">
-      <label for="planSurface">想布置哪里？<span id="planBed"></span></label>
-      <select id="planSurface"></select>
-      <p id="planSummary"></p>
-      <label for="planGoal">想解决什么问题？</label>
-      <textarea id="planGoal" rows="3" maxlength="320"></textarea>
-      <p class="small">可以改成自己的需求，写上物品外尺寸。现有物品会留在原位。</p>
-      <button id="buildQuestion" class="primary">生成我的提问 →</button>
-      <div class="plan-return"><button id="planExample">先试试本地示例</button><button id="alreadyAsked">已有回复，去粘贴</button></div>
-    </section>
-    <section id="planSend" hidden>
-      <h3>把问题和尺寸一起发给你的 AI</h3>
-      <p class="small">复制到你常用的 AI 对话框，也可以上传下方的 TXT。网站不会自动发送数据。</p>
-      <textarea id="planQuestion" readonly rows="6" aria-label="含当前区域数据的提问"></textarea>
-      <div class="guide-links"><button id="copyQuestion">复制完整提问</button><button id="saveQuestion">下载 TXT</button></div>
-      <p class="plan-feedback" id="copyStatus" role="status"></p>
-      <button class="primary" id="planReceived">拿到回复，回来试摆 →</button>
-      <button class="text-action" id="planRevise">修改需求</button>
-    </section>
-    <section id="planTry" hidden>
-      <h3 id="planTryTitle">粘贴 AI 的回复</h3>
-      <p class="small" id="planExplain"></p>
-      <div id="planSketch" hidden>
-        <svg id="footprint" viewBox="0 0 320 150" role="img" aria-label="摆放俯视图"></svg>
-        <div><span>已有物品</span><span>准备放入</span></div>
+  <article id="aiGuide" hidden aria-labelledby="articleTitle">
+    <header class="article-bar">
+      <button id="returnStudio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>返回试摆</button>
+      <span>AI 布置指南</span>
+      <button id="toPrompt">看开场白 ↓</button>
+    </header>
+    <div class="article-body">
+      <section class="article-hero">
+        <div>
+          <p class="eyebrow" id="articleBed">寝室试摆</p>
+          <h2 id="articleTitle">把床位交给 AI，<br>从一盏台灯开始</h2>
+          <p>显示器旁还能摆下台灯吗？让 Agent 读懂你的尺寸，画两种摆法，再挑一张试试。</p>
+          <a class="get-kit" href="files/hfit-dorm-kit.zip" download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载模型包 <small>ZIP</small>
+          </a>
+        </div>
+        <img src="../../assets/img/dorm-preview.webp" alt="桌面摆好显示器和台灯的示例床位" width="720" height="720" loading="lazy">
+      </section>
+      <div id="files">
+        <a href="files/hfit-station.glb" download>只下载单床模型 · GLB</a>
+        <button id="exportLayout" hidden>导出我的布局 · JSON</button>
       </div>
-      <textarea id="planReply" rows="5" placeholder="在这里粘贴回复…" maxlength="16000" spellcheck="false" aria-label="AI 方案 JSON"></textarea>
-      <div id="planCheck" role="status" aria-live="polite"></div>
-      <button id="applyPlan" class="primary" disabled>放进 3D 看看</button>
-      <div class="plan-return"><button id="planBack">上一步</button><button id="tryExample">试试本地示例</button></div>
-    </section>
-  </dialog>
+      <section class="lesson">
+        <h3><span>01</span>给 AI 一个单独的文件夹</h3>
+        <p>在电脑上新建「我的寝室」文件夹，把模型包解压进去。打开后，能直接看到这四个文件就对了。</p>
+        <dl class="kit-map">
+          <dt>README.txt</dt><dd>模型和床号说明</dd>
+          <dt>dimensions.json</dt><dd>尺寸与障碍物，单位为厘米</dd>
+          <dt>hfit-station.glb</dt><dd>单床示例，按 2 号床建模</dd>
+          <dt>hfit-room.glb</dt><dd>四人间模型，单位为米</dd>
+        </dl>
+        <p class="aside-note"><span id="layoutNote" hidden>改过尺寸或摆过物品？把上面导出的 <code>hfit-layout.json</code> 也放进去。</span>手机上可以先把模型包和开场白传到电脑。</p>
+      </section>
+      <section class="lesson">
+        <h3><span>02</span>选一个工具，打开这个文件夹</h3>
+        <p>这类能让 AI 在工作区里读文件、做出成果的工具，也常叫 Agent Harness。选一个安装就够了。</p>
+        <div class="agent-tabs" role="group" aria-label="选择桌面工具">
+          <button data-agent="workbuddy" aria-pressed="true">WorkBuddy</button>
+          <button data-agent="zcode" aria-pressed="false">ZCode</button>
+        </div>
+        <div id="workbuddy">
+          <p>从<a href="https://www.workbuddy.cn/" target="_blank" rel="noopener noreferrer">腾讯官网</a>下载 WorkBuddy 桌面版，安装并登录。点「新建任务」，在输入框左下角点「选择分组」，把工作目录设为「我的寝室」。</p>
+          <div class="agent-links"><a href="../../links/#workbuddy">我的 WorkBuddy 推荐</a><a href="https://www.workbuddy.cn/docs/workbuddy/Create-Task" target="_blank" rel="noopener noreferrer">官方步骤 ↗</a></div>
+        </div>
+        <div id="zcode" hidden>
+          <p>从<a href="https://zcode.z.ai/cn" target="_blank" rel="noopener noreferrer">智谱官网</a>下载 ZCode，安装后按引导连接模型。在侧栏「项目」旁点「＋」，选本机，添加「我的寝室」为源文件夹。创建项目后，在项目里新建任务。</p>
+          <div class="agent-links"><a href="../../links/#zcode">我的 ZCode 推荐</a><a href="https://zcode.z.ai/cn/docs/task-management" target="_blank" rel="noopener noreferrer">官方步骤 ↗</a></div>
+        </div>
+        <p class="aside-note">只授权这个文件夹。先问一句「你能看到哪些文件？」如果没看到尺寸文件，检查是否多解压了一层。</p>
+      </section>
+      <section class="lesson" id="promptSection">
+        <h3><span>03</span>把需求说给它听</h3>
+        <p>复制后，把最后一段换成自己的物品尺寸和习惯。你可以先要一张图，再决定要不要改模型。</p>
+        <div class="starter">
+          <p id="starterText"></p>
+          <div class="starter-buttons">
+            <button id="copyStarter"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>复制开场白</button>
+            <button id="saveStarter">下载 TXT</button>
+          </div>
+          <p id="starterStatus" role="status"></p>
+        </div>
+        <p>拿到图后，试着追问「我用右手写字，灯放左边会挡住显示器吗？」让它把结果另存到新文件。床号、门窗和过道有估算值，下单前记得对照实物。</p>
+      </section>
+      <details id="planning" hidden>
+        <summary>可选 · 把 AI 方案放回 3D 试摆</summary>
+        <p>选一个区域，复制补充要求发给 AI。这里会带上该处的尺寸和已有物品，回复可以直接粘贴到下方。</p>
+        <label for="planSurface">摆放区域<span id="planBed"></span></label>
+        <select id="planSurface"></select>
+        <p id="planSummary"></p>
+        <label for="planGoal">我的需求</label>
+        <textarea id="planGoal" rows="2" maxlength="320"></textarea>
+        <div class="guide-links"><button id="copyQuestion">复制补充要求</button><button id="saveQuestion">下载 TXT</button></div>
+        <textarea id="planQuestion" hidden readonly rows="5" aria-label="含当前区域数据的补充要求"></textarea>
+        <p class="plan-feedback" id="copyStatus" role="status"></p>
+        <h3 id="planTryTitle">粘贴 AI 的回复</h3>
+        <p class="small" id="planExplain"></p>
+        <div id="planSketch" hidden>
+          <svg id="footprint" viewBox="0 0 320 150" role="img" aria-label="摆放俯视图"></svg>
+          <div><span>已有物品</span><span>准备放入</span></div>
+        </div>
+        <textarea id="planReply" rows="4" placeholder="粘贴含 JSON 的回复…" maxlength="16000" spellcheck="false" aria-label="AI 方案 JSON"></textarea>
+        <div id="planCheck" role="status"></div>
+        <button id="tryExample">试试本地示例</button>
+        <button id="applyPlan" class="primary" disabled>放进 3D 看看</button>
+      </details>
+      <button class="end-lesson" id="finishReading">回到 3D 试摆 →</button>
+    </div>
+  </article>
   <dialog id="create">
     <form id="newItem">
       <div class="section-head"><h2>添加物品</h2><button type="button" data-close>关闭</button></div>
